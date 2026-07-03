@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(sed -n '897,965p' \"D:\\\\ProjectPSI\\\\OpenTrip_MIS_Kelompok5.html\")",
+      "Read(//tmp/**)",
+      "Bash(head -n 896 \"D:\\\\ProjectPSI\\\\OpenTrip_MIS_Kelompok5.html\")",
+      "Bash(tail -n +966 \"D:\\\\ProjectPSI\\\\OpenTrip_MIS_Kelompok5.html\")",
+      "Bash(sed -n '895,960p' \"D:\\\\ProjectPSI\\\\OpenTrip_MIS_Kelompok5.html\")",
+      "Bash(sed -i 's/â€\"/-/g; s/â€¢/•/g; s/â†\"/→/g; s/â†'/→/g)",
+      "Bash('s/â€/-/g'\\\\'' D:ProjectPSIOpenTrip_MIS_Kelompok5.html *)",
+      "Bash(xxd \"D:\\\\ProjectPSI\\\\OpenTrip_MIS_Kelompok5.html\")",
+      "Bash(xxd)",
+      "Bash(python3 *)",
+      "WebFetch(domain:minimax-algeng-chat-tts-us.oss-us-east-1.aliyuncs.com)",
+      "PowerShell(Invoke-WebRequest -Uri \"https://minimax-algeng-chat-tts-us.oss-us-east-1.aliyuncs.com/ccv2%2F2026-06-29%2FMiniMax-M2.7%2F2052741303279563620%2F31b38a5c96239def4a3fd8dac53c761cef52fdf2ba562272d0314e92b34dd935..png?Expires=1782797749&OSSAccessKeyId=LTAI5tCpJNKCf5EkQHSuL9xg&Signature=C%2FqfHjrrf0hJDJ9c4SBi9dDv9Ig%3D\" -OutFile \"$env:TEMP\\\\structure.png\"; Start-Process \"$env:TEMP\\\\structure.png\")",
+      "Bash(cp -r \"D:\\\\ProjectPSI\\\\frontend\\\\js/\"* \"D:\\\\ProjectPSI\\\\public\\\\js/\")",
+      "Bash(cp -r \"D:\\\\ProjectPSI\\\\frontend\\\\css/\"* \"D:\\\\ProjectPSI\\\\public\\\\css/\")",
+      "Bash(cp -r \"D:\\\\ProjectPSI\\\\frontend\\\\assets/\"* \"D:\\\\ProjectPSI\\\\public\\\\assets/\")",
+      "Bash(npm install *)",
+      "Bash(mysql --version)",
+      "Bash(/d/XAMPP/mysql/bin/mysql.exe *)",
+      "Bash(npm run *)",
+      "Bash(curl -s http://localhost:3000/api/health)",
+      "Bash(pkill -f \"node server.js\")",
+      "Bash(pkill -f \"nodemon\")",
+      "Bash(curl -s http://localhost:3000/api/trips)",
+      "Bash(curl -s http://localhost:3000/api/laporan)",
+      "Bash(curl *)",
+      "Bash(node -c routes/auth.routes.js)",
+      "PowerShell(cd \"D:\\\\ProjectPSI\"; powershell -Command \"Get-Content 'NOFAL IZDIHAR AZMI - - Template Laporan Tugas — Penyelesaian Back End Proyek SI.docx' -Raw\")",
+      "Bash(unzip -p \"NOFAL IZDIHAR AZMI - - Template Laporan Tugas — Penyelesaian Back End Proyek SI.docx\" word/document.xml)",
+      "Bash(pkill -f \"node\")"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+/* CSS Variables */
+:root {
+  /* Colors */
+  --blue: #1a6fc4;
+  --blue-light: #E6F1FB;
+  --blue-mid: #185FA5;
+  --blue-dark: #0C447C;
+  --teal: #1D9E75;
+  --teal-light: #E1F5EE;
+  --teal-dark: #085041;
+  --orange: #BA7517;
+  --orange-light: #FAEEDA;
+  --red: #E24B4A;
+  --red-light: #FCEBEB;
+  --red-dark: #791F1F;
+  --green: #3B6D11;
+  --green-light: #EAF3DE;
+  --gray: #888780;
+  --gray-light: #F1EFE8;
+  --gray-dark: #444441;
+  --bg: #F4F6FB;
+  --surface: #ffffff;
+  --border: #e2e6ee;
+  --text: #1a1d27;
+  --text-muted: #6b7280;
+  --text-hint: #9ca3af;
+  --sidebar-w: 230px;
+
+  /* Border Radius */
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Shadows */
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,.07), 0 2px 4px -1px rgba(0,0,0,.05);
+  --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -4px rgba(0,0,0,.05);
+  --shadow-xl: 0 20px 60px rgba(0,0,0,.15);
+
+  /* Transitions */
+  --transition: .15s;
+}

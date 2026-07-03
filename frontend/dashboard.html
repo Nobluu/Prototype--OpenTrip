@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenTrip MIS - Dashboard</title>
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/tables.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.6.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ========== MODAL TAMBAH/EDIT TRIP ========== -->
+<div class="modal-overlay" id="modalTrip">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTripTitle">Tambah Trip Baru</div>
+      <button class="modal-close" onclick="Modal.close('modalTrip')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="tripForm">
+        <input type="hidden" id="f_id">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nama Trip <span class="text-danger">*</span></label>
+            <input type="text" class="form-input" id="f_nama" placeholder="cth. Raja Ampat Snorkeling" required>
+            <span class="form-error" id="e_nama">Nama trip wajib diisi</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Lokasi <span class="text-danger">*</span></label>
+            <input type="text" class="form-input" id="f_lokasi" placeholder="cth. Raja Ampat, Papua" required>
+            <span class="form-error" id="e_lokasi">Lokasi wajib diisi</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Tanggal Trip <span class="text-danger">*</span></label>
+            <input type="date" class="form-input" id="f_tanggal" required>
+            <span class="form-error" id="e_tanggal">Tanggal wajib diisi</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kapasitas Peserta <span class="text-danger">*</span></label>
+            <input type="number" class="form-input" id="f_kuota" placeholder="cth. 20" min="1" required>
+            <span class="form-error" id="e_kuota">Kapasitas harus lebih dari 0</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Jumlah Peserta Saat Ini</label>
+            <input type="number" class="form-input" id="f_peserta" placeholder="0" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Estimasi Pendapatan (Rp)</label>
+            <input type="number" class="form-input" id="f_pendapatan" placeholder="cth. 15000000">
+          </div>
+        </div>
+
+        <!-- Biaya Operasional -->
+        <div class="cost-section">
+          <div class="cost-header">
+            <i class="ti ti-wallet" style="color:var(--blue-mid)"></i> Rincian Biaya Operasional
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Transportasi (Rp)</label>
+              <input type="number" class="form-input cost-input" id="f_biaya_transport" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Akomodasi (Rp)</label>
+              <input type="number" class="form-input cost-input" id="f_biaya_akomodasi" placeholder="0" min="0">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Konsumsi (Rp)</label>
+              <input type="number" class="form-input cost-input" id="f_biaya_konsumsi" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Guide (Rp)</label>
+              <input type="number" class="form-input cost-input" id="f_biaya_guide" placeholder="0" min="0">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Lainnya (Rp)</label>
+            <input type="number" class="form-input cost-input" id="f_biaya_lainnya" placeholder="0" min="0">
+          </div>
+          <div class="cost-total">
+            <span>Total Biaya:</span>
+            <span id="f_total_biaya_preview" class="text-danger">Rp 0</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Status Trip</label>
+          <select class="form-input" id="f_status">
+            <option value="tersedia">Tersedia</option>
+            <option value="hampir_penuh">Hampir Penuh</option>
+            <option value="penuh">Penuh</option>
+            <option value="selesai">Selesai</option>
+          </select>
+        </div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="Modal.close('modalTrip')">Batal</button>
+      <button class="btn btn-primary" onclick="Trip.save()"><i class="ti ti-device-floppy"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL HAPUS ========== -->
+<div class="modal-overlay" id="modalHapus">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <div class="modal-title">Hapus Trip</div>
+      <button class="modal-close" onclick="Modal.close('modalHapus')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="delete-confirm">
+        <div class="delete-icon"><i class="ti ti-trash"></i></div>
+        <div class="delete-title">Yakin ingin menghapus trip ini?</div>
+        <div class="delete-desc">Trip <strong id="hapusNama"></strong> akan dihapus permanen dan tidak dapat dikembalikan.</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="Modal.close('modalHapus')">Batal</button>
+      <button class="btn btn-danger" onclick="Trip.confirmDelete()"><i class="ti ti-trash"></i> Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MAIN APP ========== -->
+<div id="main-app" class="app-wrapper">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="ti ti-map-2"></i></div>
+      <div>
+        <div class="logo-name">OpenTrip MIS</div>
+        <div class="logo-sub">Kelompok 5</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-label">Utama</div>
+        <a href="#" class="nav-item active" data-page="dashboard">
+          <i class="ti ti-layout-dashboard"></i> Dashboard
+        </a>
+        <a href="#" class="nav-item" data-page="manajemen">
+          <i class="ti ti-route"></i> Manajemen Trip
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-label">Keuangan</div>
+        <a href="#" class="nav-item" data-page="laporan">
+          <i class="ti ti-report-money"></i> Laporan Keuangan
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-label">Analitik</div>
+        <a href="#" class="nav-item" data-page="analisis">
+          <i class="ti ti-chart-dots"></i> Analisis Permintaan
+        </a>
+        <a href="#" class="nav-item" data-page="notifikasi">
+          <i class="ti ti-bell"></i> Notifikasi <span class="nav-badge" id="notifBadge">3</span>
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-label">Akun</div>
+        <a href="#" class="nav-item" data-page="pengaturan">
+          <i class="ti ti-settings"></i> Pengaturan
+        </a>
+        <a href="#" class="nav-item text-danger" onclick="Auth.logout()">
+          <i class="ti ti-logout"></i> Logout
+        </a>
+      </div>
+    </nav>
+
+    <div class="sidebar-user">
+      <div class="avatar">K5</div>
+      <div>
+        <div class="u-name">Kelompok 5</div>
+        <div class="u-role">Manajer Trip</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <main class="main-area">
+
+    <!-- ========== DASHBOARD PAGE ========== -->
+    <div id="page-dashboard" class="page active">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="page-title">Dashboard</div>
+          <div class="page-breadcrumb" id="dashDate">Memuat tanggal...</div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-sm"><i class="ti ti-calendar"></i> Juni 2026</button>
+          <button class="btn btn-primary btn-sm" onclick="Trip.openModal('add')"><i class="ti ti-plus"></i> Trip Baru</button>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <!-- Stats -->
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <!-- Charts Row -->
+        <div class="charts-row">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Pemasukan vs Biaya vs Profit</div>
+                <div class="card-subtitle">6 bulan terakhir (juta Rp)</div>
+              </div>
+              <div class="chart-legend">
+                <div class="leg-item"><div class="leg-dot" style="background:#185FA5"></div>Pemasukan</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#1D9E75"></div>Biaya</div>
+                <div class="leg-item"><div class="leg-dot" style="background:#E24B4A"></div>Profit</div>
+              </div>
+            </div>
+            <div class="card-body"><canvas id="chartBar"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">Destinasi Terpopuler</div>
+              <div class="card-subtitle">Berdasarkan jumlah peserta</div>
+            </div>
+            <div class="card-body" id="destBars"></div>
+          </div>
+        </div>
+
+        <!-- Trip Table -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Trip Terbaru</div>
+              <div class="card-subtitle">Data trip aktif dan mendatang</div>
+            </div>
+            <button class="btn btn-sm" onclick="App.navigateTo('manajemen')">Lihat Semua ></button>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr><th>Nama Trip</th><th>Tanggal</th><th>Lokasi</th><th>Peserta/Kuota</th><th>Profit/Loss</th><th>Status</th></tr>
+              </thead>
+              <tbody id="dashTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Notifications -->
+        <div class="card">
+          <div class="card-head"><div class="card-title">Notifikasi Terkini</div></div>
+          <div id="dashNotifList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== MANAJEMEN TRIP PAGE ========== -->
+    <div id="page-manajemen" class="page">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="page-title">Manajemen Trip</div>
+          <div class="page-breadcrumb">Kelola semua jadwal dan data trip</div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-primary btn-sm" onclick="Trip.openModal('add')"><i class="ti ti-plus"></i> Tambah Trip</button>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <div class="card">
+          <div class="search-bar">
+            <div class="search-input-wrap" style="flex:2">
+              <i class="ti ti-search"></i>
+              <input type="text" id="searchTrip" placeholder="Cari nama trip atau lokasi..." oninput="Trip.filter()">
+            </div>
+            <select class="form-input" id="filterStatus" onchange="Trip.filter()" style="width:160px">
+              <option value="">Semua Status</option>
+              <option value="tersedia">Tersedia</option>
+              <option value="hampir_penuh">Hampir Penuh</option>
+              <option value="penuh">Penuh</option>
+              <option value="selesai">Selesai</option>
+            </select>
+            <select class="form-input" id="filterLokasi" onchange="Trip.filter()" style="width:160px">
+              <option value="">Semua Lokasi</option>
+            </select>
+          </div>
+
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>#</th><th>Nama Trip</th><th>Tanggal</th><th>Lokasi</th><th>Kuota</th><th>Peserta</th><th>Kapasitas</th><th>Status</th><th style="text-align:center">Aksi</th></tr></thead>
+              <tbody id="tripTableBody"></tbody>
+            </table>
+          </div>
+
+          <div id="emptyTrip" class="empty-state" style="display:none">
+            <i class="ti ti-mood-empty"></i>
+            <p>Tidak ada trip yang ditemukan.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== LAPORAN KEUANGAN PAGE ========== -->
+    <div id="page-laporan" class="page">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="page-title">Laporan Keuangan</div>
+          <div class="page-breadcrumb">Ringkasan keuangan seluruh trip</div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-sm" onclick="Export.pdf()"><i class="ti ti-file-type-pdf"></i> Export PDF</button>
+          <button class="btn btn-sm" onclick="Export.csv()"><i class="ti ti-file-type-csv"></i> Export CSV</button>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <!-- Filter -->
+        <div class="card mb-4">
+          <div class="filter-row">
+            <div class="form-group">
+              <label class="form-label">Dari Tanggal</label>
+              <input type="date" class="form-input" value="2026-01-01" id="lapFrom">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Sampai Tanggal</label>
+              <input type="date" class="form-input" value="2026-12-31" id="lapTo">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Lokasi</label>
+              <select class="form-input" id="lapLokasi"><option value="">Semua Lokasi</option></select>
+            </div>
+            <button class="btn btn-primary" onclick="Laporan.applyFilter()">Terapkan</button>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid mb-4" id="laporanStats"></div>
+
+        <!-- Charts -->
+        <div class="two-col mb-4">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Tren Profit Bulanan</div></div>
+            <div class="card-body"><canvas id="chartLapProfit"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Distribusi Pendapatan</div></div>
+            <div class="card-body"><canvas id="chartLapDist"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="card">
+          <div class="card-head"><div class="card-title">Rincian Laporan Per Trip</div></div>
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>Nama Trip</th><th>Tanggal</th><th>Pendapatan</th><th>Biaya</th><th>Profit</th><th>Margin</th></tr></thead>
+              <tbody id="lapTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== ANALISIS PAGE ========== -->
+    <div id="page-analisis" class="page">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="page-title">Analisis Permintaan</div>
+          <div class="page-breadcrumb">Insight berbasis data untuk strategi trip berikutnya</div>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <div class="charts-row mb-4">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">Tren Pertumbuhan Peserta</div>
+              <div class="card-subtitle">Per bulan (orang)</div>
+            </div>
+            <div class="card-body"><canvas id="chartTrenPeserta"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">Trip Performa Terbaik</div>
+              <div class="card-subtitle">Berdasarkan profit (juta Rp)</div>
+            </div>
+            <div class="card-body"><canvas id="chartPerfTerbaik"></canvas></div>
+          </div>
+        </div>
+
+        <div class="insight-grid">
+          <div class="insight-card insight-teal">
+            <div class="insight-label"><i class="ti ti-bulb"></i> Rekomendasi Trip</div>
+            <div class="insight-title">Raja Ampat - Trip Lanjutan</div>
+            <div class="insight-desc">Demand sangat tinggi - 88% kapasitas terisi. Jadwalkan trip lanjutan Agustus 2026 untuk memenuhi antrian peserta.</div>
+          </div>
+          <div class="insight-card insight-blue">
+            <div class="insight-label"><i class="ti ti-flame"></i> Destinasi Trending</div>
+            <div class="insight-title">Flores & Labuan Bajo</div>
+            <div class="insight-desc">Pencarian naik 43% MoM. Pertimbangkan paket 5D4N baru dengan harga kompetitif Rp 2.5-3.5 juta/pax.</div>
+          </div>
+          <div class="insight-card insight-red">
+            <div class="insight-label"><i class="ti ti-alert-triangle"></i> Performa Rendah</div>
+            <div class="insight-title">Wakatobi Diving</div>
+            <div class="insight-desc">Hanya 8/20 peserta (40%). Lakukan promosi diskon early bird atau pertimbangkan jadwal ulang ke peak season Juli-Agustus.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== NOTIFIKASI PAGE ========== -->
+    <div id="page-notifikasi" class="page">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="page-title">Notifikasi</div>
+          <div class="page-breadcrumb" id="notifCount">3 notifikasi belum dibaca</div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-sm" onclick="Notifikasi.markAllRead()"><i class="ti ti-checks"></i> Tandai Semua Dibaca</button>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <div class="card">
+          <div id="notifList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== PENGATURAN PAGE ========== -->
+    <div id="page-pengaturan" class="page">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="page-title">Pengaturan</div>
+          <div class="page-breadcrumb">Kelola profil dan preferensi sistem</div>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Profil Pengguna</div></div>
+            <div class="card-body">
+              <div class="profile-header">
+                <div class="profile-avatar">K5</div>
+                <div>
+                  <div class="profile-name">Kelompok 5</div>
+                  <div class="profile-role">MIS - Manajer Open Trip</div>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nama Tim</label>
+                <input type="text" class="form-input" value="Kelompok 5">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-input" value="manager@opentrip.id">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Anggota Tim</label>
+                <textarea class="form-input" rows="4">Galuh Tirta Permana (24523233)
+Nofal Izdihar Azmi (24523248)
+Dwi Pramesti (24523046)
+Zatya Nurmalia S (24523180)</textarea>
+              </div>
+              <button class="btn btn-primary" onclick="Toast.show('Profil berhasil disimpan!', 'success')">
+                <i class="ti ti-device-floppy"></i> Simpan Perubahan
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="card mb-4">
+              <div class="card-head"><div class="card-title">Ubah Password</div></div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label class="form-label">Password Lama</label>
+                  <input type="password" class="form-input" placeholder="........">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Password Baru</label>
+                  <input type="password" class="form-input" placeholder="........">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Konfirmasi Password Baru</label>
+                  <input type="password" class="form-input" placeholder="........">
+                </div>
+                <button class="btn btn-primary" onclick="Toast.show('Password berhasil diubah!', 'success')">
+                  <i class="ti ti-lock"></i> Ubah Password
+                </button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><div class="card-title">Preferensi Notifikasi</div></div>
+              <div class="card-body">
+                <div class="checkbox-list">
+                  <label class="checkbox-item"><span>Kuota hampir penuh (90%)</span><input type="checkbox" checked></label>
+                  <label class="checkbox-item"><span>Kuota penuh (100%)</span><input type="checkbox" checked></label>
+                  <label class="checkbox-item"><span>Trip selesai</span><input type="checkbox" checked></label>
+                  <label class="checkbox-item"><span>Laporan berhasil dibuat</span><input type="checkbox"></label>
+                  <label class="checkbox-item"><span>Email ringkasan mingguan</span><input type="checkbox" checked></label>
+                </div>
+                <button class="btn btn-primary mt-4" onclick="Toast.show('Pengaturan disimpan!', 'success')">
+                  <i class="ti ti-device-floppy"></i> Simpan
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main><!-- end main-area -->
+</div><!-- end main-app -->
+
+<!-- Scripts -->
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/toast.js"></script>
+<script src="js/modal.js"></script>
+<script src="js/trip.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/laporan.js"></script>
+<script src="js/export.js"></script>
+<script src="js/notifikasi.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+/* Dashboard Page Specific */
+.card-body canvas { position: relative; height: 230px; }
+#chartLapProfit canvas, #chartLapDist canvas { height: 200px !important; }
+#chartTrenPeserta canvas, #chartPerfTerbaik canvas { height: 210px !important; }
