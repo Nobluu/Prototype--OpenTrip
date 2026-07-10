@@ -22,7 +22,10 @@ const Trip = {
     ],
 
     async init() {
+        // Always try API first, fallback to localStorage
         await this.loadFromAPI();
+        await this.loadNotifications();
+        this.checkPastTrips();
         this.bindEvents();
     },
 
@@ -42,42 +45,35 @@ const Trip = {
                     biaya: typeof t.biaya === 'string' ? JSON.parse(t.biaya) : (t.biaya || {}),
                     status: t.status
                 }));
+                this.saveLocal();
             } else {
-                this.trips = [...this.DEFAULT_TRIPS];
+                this.loadFromLocalStorage();
             }
         } catch (error) {
-            console.log('Using default data:', error);
-            this.trips = [...this.DEFAULT_TRIPS];
+            console.log('API failed, trying localStorage:', error);
+            this.loadFromLocalStorage();
         }
         this.isLoading = false;
-        this.checkPastTrips();
     },
 
-    checkPastTrips() {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        this.trips.forEach(async (trip) => {
-            if (trip.status !== 'selesai') {
-                const tripDate = new Date(trip.tanggal);
-                tripDate.setHours(0, 0, 0, 0);
-                if (tripDate < today) {
-                    trip.status = 'selesai';
-                    await this.createNotification({
-                        type: 'green',
-                        icon: 'ti-check',
-                        title: 'Trip Selesai - ' + trip.nama,
-                        description: 'Trip ke ' + trip.lokasi + ' telah selesai.',
-                        trip_id: trip.id
-                    });
+    loadFromLocalStorage() {
+        const stored = localStorage.getItem(Config.STORAGE_KEYS.TRIPS);
+        if (stored) {
+            try {
+                const parsed = JSON.parse(stored);
+                if (parsed.length > 0) {
+                    this.trips = parsed;
+                    return;
                 }
-            }
-        });
+            } catch {}
+        }
+        this.trips = [...this.DEFAULT_TRIPS];
     },
 
     async loadNotifications() {
         try {
             const response = await api.getNotifications();
-            if (response.success && response.data) {
+            if (response.success && response.data && response.data.length > 0) {
                 this.notifs = response.data.map(n => ({
                     id: n.id,
                     type: n.type,
@@ -88,10 +84,59 @@ const Trip = {
                     read: n.is_read,
                     tripId: n.trip_id
                 }));
+            } else {
+                this.loadNotifsFromLocalStorage();
             }
         } catch (error) {
-            console.log('Failed to load notifications:', error);
+            console.log('Failed to load notifications from API:', error);
+            this.loadNotifsFromLocalStorage();
         }
+    },
+
+    loadNotifsFromLocalStorage() {
+        const stored = localStorage.getItem(Config.STORAGE_KEYS.NOTIFS);
+        if (stored) {
+            try {
+                const parsed = JSON.parse(stored);
+                if (parsed.length > 0) {
+                    this.notifs = parsed;
+                    return;
+                }
+            } catch {}
+        }
+        this.notifs = [];
+    },
+
+    checkPastTrips() {
+        // Skip checkPastTrips entirely - let backend handle auto-updating status
+        // This prevents duplicate notifications from being created
+        // The backend (/api/trips) already auto-updates past trips to 'selesai'
+        return;
+
+        /* Old logic - disabled to prevent duplicate notifications
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        this.trips.forEach(async (trip) => {
+            // Skip if already marked as 'selesai' in database
+            if (trip.status === 'selesai') return;
+
+            const tripDate = new Date(trip.tanggal);
+            tripDate.setHours(0, 0, 0, 0);
+
+            // Only mark as selesai if trip date has passed
+            if (tripDate < today) {
+                // Backend handles duplicate check, so we can safely call
+                await this.createNotification({
+                    type: 'green',
+                    icon: 'ti-check',
+                    title: 'Trip Selesai - ' + trip.nama,
+                    description: 'Trip ke ' + trip.lokasi + ' telah selesai.',
+                    trip_id: trip.id
+                });
+            }
+        });
+        */
     },
 
     formatNotifTime(dateStr) {
@@ -105,10 +150,38 @@ const Trip = {
         return Math.floor(diff / 86400) + ' hari lalu';
     },
 
-    save() {
+    // Save trips and notifications to localStorage
+    saveLocal() {
         localStorage.setItem(Config.STORAGE_KEYS.TRIPS, JSON.stringify(this.trips));
         localStorage.setItem(Config.STORAGE_KEYS.NOTIFS, JSON.stringify(this.notifs));
         localStorage.setItem(Config.STORAGE_KEYS.NEXT_ID, this.nextId.toString());
+    },
+
+    // Reload trips from localStorage (useful after navigating between pages)
+    reload() {
+        const savedTrips = localStorage.getItem(Config.STORAGE_KEYS.TRIPS);
+        if (savedTrips) {
+            const parsed = JSON.parse(savedTrips);
+            if (parsed.length > 0) {
+                this.trips = parsed;
+                return true;
+            }
+        }
+        return false;
+    },
+
+    // Reload notifications from localStorage
+    reloadNotifications() {
+        const savedNotifs = localStorage.getItem(Config.STORAGE_KEYS.NOTIFS);
+        if (savedNotifs) {
+            try {
+                const parsed = JSON.parse(savedNotifs);
+                if (parsed.length > 0) {
+                    this.notifs = parsed;
+                    return;
+                }
+            } catch {}
+        }
     },
 
     bindEvents() {
@@ -116,6 +189,11 @@ const Trip = {
             const el = document.getElementById(id);
             if (el) el.addEventListener('input', () => this.updateBiayaPreview());
         });
+        // Auto-update status dropdown based on capacity
+        const pesertaEl = document.getElementById('f_peserta');
+        const kuotaEl = document.getElementById('f_kuota');
+        if (pesertaEl) pesertaEl.addEventListener('input', () => this.updateStatusPreview());
+        if (kuotaEl) kuotaEl.addEventListener('input', () => this.updateStatusPreview());
     },
 
     updateBiayaPreview() {
@@ -123,6 +201,21 @@ const Trip = {
             .reduce((sum, id) => sum + (parseInt(document.getElementById(id)?.value) || 0), 0);
         const preview = document.getElementById('f_total_biaya_preview');
         if (preview) preview.textContent = 'Rp ' + total.toLocaleString('id-ID');
+    },
+
+    updateStatusPreview() {
+        // Preview what the auto-calculated status will be
+        const peserta = parseInt(document.getElementById('f_peserta')?.value) || 0;
+        const kuota = parseInt(document.getElementById('f_kuota')?.value) || 1;
+        const fillPercent = kuota > 0 ? peserta / kuota : 0;
+        let status = 'tersedia';
+        if (fillPercent >= 1) status = 'penuh';
+        else if (fillPercent >= 0.9) status = 'hampir_penuh';
+
+        const statusSelect = document.getElementById('f_status');
+        if (statusSelect) {
+            statusSelect.value = status;
+        }
     },
 
     openModal(mode, data) {
@@ -154,6 +247,10 @@ const Trip = {
             this.currentEditId = null;
         }
         this.updateBiayaPreview();
+        // Only auto-update status for new trips (add mode), not for edit
+        if (!this.currentEditId) {
+            this.updateStatusPreview();
+        }
     },
 
     validate() {
@@ -174,11 +271,16 @@ const Trip = {
     async save_() {
         if (!this.validate()) return;
         const biaya = { transport: parseInt(document.getElementById('f_biaya_transport')?.value) || 0, akomodasi: parseInt(document.getElementById('f_biaya_akomodasi')?.value) || 0, konsumsi: parseInt(document.getElementById('f_biaya_konsumsi')?.value) || 0, guide: parseInt(document.getElementById('f_biaya_guide')?.value) || 0, lainnya: parseInt(document.getElementById('f_biaya_lainnya')?.value) || 0 };
-        const tripData = { nama: document.getElementById('f_nama').value.trim(), lokasi: document.getElementById('f_lokasi').value.trim(), tanggal: document.getElementById('f_tanggal').value, kuota: parseInt(document.getElementById('f_kuota').value), peserta: parseInt(document.getElementById('f_peserta').value) || 0, pendapatan: parseInt(document.getElementById('f_pendapatan').value) || 0, biaya: biaya, status: document.getElementById('f_status').value };
-        const fillPercent = tripData.peserta / tripData.kuota;
-        if (fillPercent >= 1) tripData.status = 'penuh';
-        else if (fillPercent >= 0.9) tripData.status = 'hampir_penuh';
-        else if (fillPercent < 0.9) tripData.status = 'tersedia';
+        const peserta = parseInt(document.getElementById('f_peserta')?.value) || 0;
+        const kuota = parseInt(document.getElementById('f_kuota')?.value) || 1;
+
+        // Auto-calculate status based on capacity
+        let status = 'tersedia';
+        const fillPercent = peserta / kuota;
+        if (fillPercent >= 1) status = 'penuh';
+        else if (fillPercent >= 0.9) status = 'hampir_penuh';
+
+        const tripData = { nama: document.getElementById('f_nama').value.trim(), lokasi: document.getElementById('f_lokasi').value.trim(), tanggal: document.getElementById('f_tanggal').value, kuota: parseInt(document.getElementById('f_kuota').value), peserta: peserta, pendapatan: parseInt(document.getElementById('f_pendapatan').value) || 0, biaya: biaya, status: status };
         try {
             if (this.currentEditId) {
                 const response = await api.updateTrip(this.currentEditId, tripData);
@@ -206,6 +308,7 @@ const Trip = {
     },
 
     async checkCapacityNotification(trip) {
+        // Backend handles duplicate check
         const fillPercent = trip.peserta / trip.kuota;
         if (fillPercent >= 1) {
             await this.createNotification({ type: 'red', icon: 'ti-users', title: 'Kuota Penuh - ' + trip.nama, description: trip.peserta + '/' + trip.kuota + ' peserta terdaftar. Trip ini tidak dapat menerima pendaftaran baru.', trip_id: trip.id });
@@ -215,7 +318,37 @@ const Trip = {
     },
 
     async createNotification(data) {
-        try { await api.createNotification(data); } catch (error) { console.log('Failed to create notification:', error); }
+        // Safety check: don't create if too many notifications already exist
+        if (this.notifs.length > 50) {
+            console.log('Too many notifications, skipping...');
+            return;
+        }
+
+        // Check if already exists locally
+        const existsLocally = this.notifs.some(n => n.tripId === data.trip_id && n.title === data.title);
+        if (existsLocally) {
+            return;
+        }
+
+        // Call API to create notification (backend handles duplicates too)
+        try {
+            const response = await api.createNotification(data);
+            if (response.success && !response.duplicate) {
+                // New notification created, add to local array
+                this.notifs.unshift({
+                    id: response.data.id,
+                    type: data.type,
+                    icon: data.icon,
+                    title: data.title,
+                    desc: data.description,
+                    time: 'Baru saja',
+                    read: false,
+                    tripId: data.trip_id
+                });
+            }
+        } catch (error) {
+            console.log('Failed to create notification:', error);
+        }
     },
 
     save() { return this.save_(); },
@@ -229,18 +362,38 @@ const Trip = {
     },
 
     async confirmDelete() {
-        if (this.deleteTargetId) {
-            try {
-                await api.deleteTrip(this.deleteTargetId);
-                this.trips = this.trips.filter(t => t.id !== this.deleteTargetId);
-                Toast.show('Trip berhasil dihapus!', 'success');
-                if (typeof Dashboard !== 'undefined') Dashboard.render();
-                if (typeof Laporan !== 'undefined') Laporan.init();
-            } catch (error) {
-                Toast.show('Gagal menghapus trip: ' + error.message, 'error');
-            }
-            this.deleteTargetId = null;
+        if (!this.deleteTargetId) return;
+
+        const deleteId = this.deleteTargetId;
+
+        // Try to delete from API/database first
+        let apiSuccess = false;
+        try {
+            const response = await api.deleteTrip(deleteId);
+            apiSuccess = response.success;
+        } catch (error) {
+            console.log('API delete failed:', error);
         }
+
+        // Always remove from local array
+        this.trips = this.trips.filter(t => t.id !== deleteId);
+        this.saveLocal();
+
+        // Re-render table if on Manajemen page
+        if (typeof Trip !== 'undefined' && Trip.renderTable) {
+            Trip.renderTable(this.trips);
+        }
+
+        if (typeof Dashboard !== 'undefined') Dashboard.render();
+        if (typeof Laporan !== 'undefined') Laporan.init();
+
+        if (apiSuccess) {
+            Toast.show('Trip berhasil dihapus!', 'success');
+        } else {
+            Toast.show('Trip dihapus secara lokal (API gagal)', 'warning');
+        }
+
+        this.deleteTargetId = null;
         Modal.close('modalHapus');
     },
 

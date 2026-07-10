@@ -16,7 +16,7 @@ app.use(helmet({
     contentSecurityPolicy: false // Allow loading from CDN
 }));
 app.use(cors({ origin: '*', credentials: true }));
-app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: 100, message: { success: false, message: 'Terlalu banyak request' } }));
+app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: 1000, message: { success: false, message: 'Terlalu banyak request' } }));
 
 // Body parsing
 app.use(express.json({ limit: '10mb' }));

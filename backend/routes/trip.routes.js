@@ -11,6 +11,14 @@ router.get('/', async (req, res) => {
     try {
         const { page = 1, limit = 10, status, lokasi, search } = req.query;
         const where = {};
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        // Auto-update past trips to 'selesai'
+        await Trip.update(
+            { status: 'selesai' },
+            { where: { tanggal: { [Op.lt]: today }, status: { [Op.ne]: 'selesai' } } }
+        );
 
         if (status) where.status = status;
         if (lokasi) where.lokasi = { [Op.like]: `%${lokasi}%` };

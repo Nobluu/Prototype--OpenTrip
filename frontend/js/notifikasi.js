@@ -46,12 +46,13 @@ const Notifikasi = {
     async markRead(id) {
         try {
             await api.markNotifRead(id);
+            // Update local state
             const n = Trip.notifs.find(n => n.id === id);
             if (n) {
                 n.read = true;
-                this.render();
-                Toast.show('Notifikasi ditandai sudah dibaca', 'success');
             }
+            this.render();
+            Toast.show('Notifikasi ditandai sudah dibaca', 'success');
         } catch (error) {
             Toast.show('Gagal menandai notifikasi', 'error');
         }
@@ -60,6 +61,7 @@ const Notifikasi = {
     async markAllRead() {
         try {
             await api.markAllRead();
+            // Update local state
             Trip.notifs.forEach(n => n.read = true);
             this.render();
             Toast.show('Semua notifikasi ditandai sudah dibaca!', 'success');

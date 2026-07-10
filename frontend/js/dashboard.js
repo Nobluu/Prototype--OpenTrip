@@ -42,6 +42,8 @@ const Dashboard = {
     },
 
     render() {
+        // Reload data from localStorage to get latest
+        if (typeof Trip !== 'undefined' && Trip.reload) Trip.reload();
         this.renderStats();
         this.renderTable();
         this.renderDestinations();

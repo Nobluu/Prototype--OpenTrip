@@ -52,13 +52,33 @@ router.get('/unread/count', async (req, res) => {
     }
 });
 
-// Create notification
+// Create notification (with duplicate check)
 router.post('/', async (req, res) => {
     try {
         const { user_id, trip_id, type, icon, title, description, action_required } = req.body;
 
         if (!title) {
             return res.status(400).json({ success: false, message: 'Title harus diisi' });
+        }
+
+        // Check for duplicate notification for this trip (same title)
+        if (trip_id && title) {
+            const existing = await Notification.findOne({
+                where: {
+                    trip_id: trip_id,
+                    title: title
+                }
+            });
+
+            if (existing) {
+                // Already exists, return existing notification
+                return res.status(200).json({
+                    success: true,
+                    message: 'Notifikasi sudah ada',
+                    data: existing,
+                    duplicate: true
+                });
+            }
         }
 
         const notification = await Notification.create({
@@ -72,6 +92,25 @@ router.post('/', async (req, res) => {
         });
 
         res.status(201).json({ success: true, message: 'Notifikasi berhasil dibuat', data: notification });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+// Check if notification exists
+router.get('/check', async (req, res) => {
+    try {
+        const { trip_id, title } = req.query;
+
+        if (!trip_id || !title) {
+            return res.status(400).json({ success: false, message: 'trip_id dan title diperlukan' });
+        }
+
+        const existing = await Notification.findOne({
+            where: { trip_id, title }
+        });
+
+        res.json({ success: true, exists: !!existing, data: existing });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }

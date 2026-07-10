@@ -29,7 +29,15 @@
       "Bash(node -c routes/auth.routes.js)",
       "PowerShell(cd \"D:\\\\ProjectPSI\"; powershell -Command \"Get-Content 'NOFAL IZDIHAR AZMI - - Template Laporan Tugas — Penyelesaian Back End Proyek SI.docx' -Raw\")",
       "Bash(unzip -p \"NOFAL IZDIHAR AZMI - - Template Laporan Tugas — Penyelesaian Back End Proyek SI.docx\" word/document.xml)",
-      "Bash(pkill -f \"node\")"
+      "Bash(pkill -f \"node\")",
+      "Bash(Get-Content *)",
+      "Bash(net start *)",
+      "Bash(findstr -i mysql)",
+      "Bash(sc query *)",
+      "Bash(tasklist)",
+      "Bash(findstr -i xampp)",
+      "Skill(run)",
+      "Bash(start *)"
     ]
   }
 }

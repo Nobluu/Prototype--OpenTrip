@@ -12,23 +12,41 @@ const Notifikasi = {
                 </div>
                 <div class="notif-body">
                     <div class="notif-title">${n.title}</div>
-                    <div class="notif-desc">${n.desc}</div>
-                    <div class="notif-time">${n.time}</div>
+                    <div class="notif-desc">${n.desc || n.description}</div>
+                    <div class="notif-time">${n.time || ''}</div>
                 </div>
             </div>
         `).join('');
-        Dashboard.updateNotifBadge();
+        if (typeof Dashboard !== 'undefined' && Dashboard.updateNotifBadge) {
+            Dashboard.updateNotifBadge();
+        }
     },
 
-    markRead(id) {
-        const n = Trip.notifs.find(n => n.id === id);
-        if (n) { n.read = true; Trip.save(); this.render(); }
+    async markRead(id) {
+        try {
+            await fetch(`${Config.API_BASE_URL}/notifications/${id}/read`, { method: 'PUT' });
+            const n = Trip.notifs.find(n => n.id === id);
+            if (n) n.read = true;
+            this.render();
+        } catch (error) {
+            console.log('Failed to mark read:', error);
+        }
     },
 
-    markAllRead() {
-        Trip.notifs.forEach(n => n.read = true);
-        Trip.save();
-        this.render();
-        Toast.show('Semua notifikasi ditandai sudah dibaca!', 'success');
+    async markAllRead() {
+        try {
+            await fetch(`${Config.API_BASE_URL}/notifications/read-all`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            });
+            Trip.notifs.forEach(n => n.read = true);
+            this.render();
+            if (typeof Toast !== 'undefined') {
+                Toast.show('Semua notifikasi ditandai sudah dibaca!', 'success');
+            }
+        } catch (error) {
+            console.log('Failed to mark all read:', error);
+        }
     }
 };

@@ -110,6 +110,22 @@ class Api {
             return { success: true, data: {} };
         }
     }
+
+    async getDashboardMonthly() {
+        try {
+            return await this.get('/dashboard/monthly');
+        } catch {
+            return { success: true, data: { labels: [], values: [] } };
+        }
+    }
+
+    async getDashboardCategories() {
+        try {
+            return await this.get('/dashboard/categories');
+        } catch {
+            return { success: true, data: { labels: [], values: [] } };
+        }
+    }
 }
 
 const api = new Api();

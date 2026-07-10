@@ -4,12 +4,14 @@
 const Dashboard = {
     charts: {},
 
-    init() {
-        Trip.init();
+    async init() {
+        await Trip.init();
         this.render();
     },
 
     render() {
+        // Reload trips from localStorage to get latest data
+        if (Trip.reload) Trip.reload();
         this.renderStats();
         this.renderTable();
         this.renderDestinations();

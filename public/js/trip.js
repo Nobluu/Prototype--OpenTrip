@@ -27,29 +27,90 @@ const Trip = {
     ],
 
     async init() {
-        // Try to load from API first
+        // Always try to load from API/database first
         await this.loadFromAPI();
-        // Also load from localStorage for offline/notifications
-        const savedTrips = localStorage.getItem(Config.STORAGE_KEYS.TRIPS);
-        const savedNotifs = localStorage.getItem(Config.STORAGE_KEYS.NOTIFS);
-        const savedNextId = localStorage.getItem(Config.STORAGE_KEYS.NEXT_ID);
 
-        if (savedTrips) {
-            // Merge: API data takes precedence, fallback to localStorage
-            if (this.trips.length === 0) {
-                this.trips = JSON.parse(savedTrips);
-            }
-        } else if (this.trips.length > 0) {
-            // Save API data to localStorage for offline use
-            this.saveLocal();
-        } else {
-            this.trips = [...this.DEFAULT_TRIPS];
-        }
-
-        this.notifs = savedNotifs ? JSON.parse(savedNotifs) : [...this.DEFAULT_NOTIFS];
-        this.nextId = savedNextId ? parseInt(savedNextId) : 9;
+        // Load notifications from API
+        await this.loadNotifications();
 
         this.bindEvents();
+    },
+
+    async loadNotifications() {
+        try {
+            const response = await fetch(`${Config.API_BASE_URL}/notifications`);
+            if (response.ok) {
+                const data = await response.json();
+                if (data.success && data.data && data.data.length > 0) {
+                    this.notifs = data.data.map(n => ({
+                        id: n.id,
+                        type: n.type,
+                        icon: n.icon,
+                        title: n.title,
+                        desc: n.description || n.desc,
+                        time: 'Baru saja',
+                        read: n.is_read || n.read,
+                        tripId: n.trip_id || n.tripId
+                    }));
+                    return;
+                }
+            }
+        } catch (error) {
+            console.log('API not available, using local notifications');
+        }
+
+        // Fallback to localStorage
+        const stored = localStorage.getItem(Config.STORAGE_KEYS.NOTIFS);
+        if (stored) {
+            try {
+                const parsed = JSON.parse(stored);
+                if (parsed.length > 0) {
+                    this.notifs = parsed;
+                    return;
+                }
+            } catch {}
+        }
+        // Use defaults only if nothing exists
+        this.notifs = [...this.DEFAULT_NOTIFS];
+    },
+
+    async createNotification(data) {
+        // Safety check: don't create if too many notifications already exist
+        if (this.notifs.length > 50) {
+            console.log('Too many notifications, skipping...');
+            return;
+        }
+
+        // Check if already exists locally
+        const existsLocally = this.notifs.some(n => n.tripId === data.trip_id && n.title === data.title);
+        if (existsLocally) {
+            return;
+        }
+
+        // Call API to create notification (backend handles duplicates)
+        try {
+            const response = await fetch(`${Config.API_BASE_URL}/notifications`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            if (result.success && !result.duplicate) {
+                // New notification created, add to local array
+                this.notifs.unshift({
+                    id: result.data.id,
+                    type: data.type,
+                    icon: data.icon,
+                    title: data.title,
+                    desc: data.description,
+                    time: 'Baru saja',
+                    read: false,
+                    tripId: data.trip_id
+                });
+            }
+        } catch (error) {
+            console.log('Failed to create notification:', error);
+        }
     },
 
     async loadFromAPI() {
@@ -62,11 +123,32 @@ const Trip = {
                         ...t,
                         id: t._id || t.id
                     }));
+                    // Save to localStorage for offline
+                    this.saveLocal();
+                    return true; // API success
                 }
             }
+            // API empty, fallback to localStorage
+            console.log('API empty, trying localStorage...');
         } catch (error) {
-            console.log('API not available, using local data');
+            console.log('API failed, trying localStorage:', error);
         }
+
+        // Fallback to localStorage
+        const savedTrips = localStorage.getItem(Config.STORAGE_KEYS.TRIPS);
+        if (savedTrips) {
+            try {
+                const parsed = JSON.parse(savedTrips);
+                if (parsed.length > 0) {
+                    this.trips = parsed;
+                    return true;
+                }
+            } catch {}
+        }
+
+        // Last resort: use defaults
+        this.trips = [...this.DEFAULT_TRIPS];
+        return false;
     },
 
     saveLocal() {
@@ -75,16 +157,65 @@ const Trip = {
         localStorage.setItem(Config.STORAGE_KEYS.NEXT_ID, this.nextId.toString());
     },
 
+    // Reload trips from localStorage (useful after navigating between pages)
+    reload() {
+        const savedTrips = localStorage.getItem(Config.STORAGE_KEYS.TRIPS);
+        if (savedTrips) {
+            const parsed = JSON.parse(savedTrips);
+            if (parsed.length > 0) {
+                this.trips = parsed;
+            }
+        }
+        // Also reload notifications from API
+        this.loadNotifications();
+    },
+
+    // Reload notifications from localStorage
+    reloadNotifications() {
+        const savedNotifs = localStorage.getItem(Config.STORAGE_KEYS.NOTIFS);
+        if (savedNotifs) {
+            try {
+                const parsed = JSON.parse(savedNotifs);
+                if (parsed.length > 0) {
+                    this.notifs = parsed;
+                    return;
+                }
+            } catch {}
+        }
+        // Fallback to defaults only if nothing saved
+        if (!this.notifs || this.notifs.length === 0) {
+            this.notifs = [...this.DEFAULT_NOTIFS];
+        }
+    },
+
     bindEvents() {
         ['f_biaya_transport','f_biaya_akomodasi','f_biaya_konsumsi','f_biaya_guide','f_biaya_lainnya'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', () => this.updateBiayaPreview());
         });
+        // Auto-update status dropdown based on capacity
+        document.getElementById('f_peserta')?.addEventListener('input', () => this.updateStatusPreview());
+        document.getElementById('f_kuota')?.addEventListener('input', () => this.updateStatusPreview());
     },
 
     updateBiayaPreview() {
         const total = ['f_biaya_transport','f_biaya_akomodasi','f_biaya_konsumsi','f_biaya_guide','f_biaya_lainnya']
             .reduce((sum, id) => sum + (parseInt(document.getElementById(id)?.value) || 0), 0);
         document.getElementById('f_total_biaya_preview').textContent = 'Rp ' + total.toLocaleString('id-ID');
+    },
+
+    updateStatusPreview() {
+        // Preview what the auto-calculated status will be
+        const peserta = parseInt(document.getElementById('f_peserta')?.value) || 0;
+        const kuota = parseInt(document.getElementById('f_kuota')?.value) || 1;
+        const fillPercent = kuota > 0 ? peserta / kuota : 0;
+        let status = 'tersedia';
+        if (fillPercent >= 1) status = 'penuh';
+        else if (fillPercent >= 0.9) status = 'hampir_penuh';
+
+        const statusSelect = document.getElementById('f_status');
+        if (statusSelect) {
+            statusSelect.value = status;
+        }
     },
 
     openModal(mode, data = null) {
@@ -111,6 +242,10 @@ const Trip = {
             this.currentEditId = null;
         }
         this.updateBiayaPreview();
+        // Only auto-update status for new trips (add mode), not for edit
+        if (!this.currentEditId) {
+            this.updateStatusPreview();
+        }
     },
 
     validate() {
@@ -140,11 +275,13 @@ const Trip = {
         const peserta = parseInt(document.getElementById('f_peserta').value) || 0;
         const kuota = parseInt(document.getElementById('f_kuota').value);
 
-        // Calculate status based on capacity
-        let status = document.getElementById('f_status').value;
-        const fillPercent = peserta / kuota;
-        if (fillPercent >= 1) status = 'penuh';
-        else if (fillPercent >= 0.9) status = 'hampir_penuh';
+        // Auto-calculate status based on capacity
+        let status = 'tersedia';
+        if (kuota > 0) {
+            const fillPercent = peserta / kuota;
+            if (fillPercent >= 1) status = 'penuh';
+            else if (fillPercent >= 0.9) status = 'hampir_penuh';
+        }
 
         const tripData = {
             nama: document.getElementById('f_nama').value.trim(),
@@ -184,17 +321,21 @@ const Trip = {
                 const result = await response.json();
                 if (result.success) {
                     this.trips.unshift(result.data);
-                    // Add notification
-                    this.notifs.unshift({
-                        id: Date.now(),
-                        type: 'blue',
-                        icon: 'ti-calendar-plus',
-                        title: 'Trip Baru Ditambahkan - ' + tripData.nama,
-                        desc: `Trip ke ${tripData.lokasi} dijadwalkan ${tripData.tanggal}.`,
-                        time: 'Baru saja',
-                        read: false,
-                        tripId: result.data._id
-                    });
+                    // Add notification only if not already exists for this trip
+                    const tripId = result.data._id || result.data.id;
+                    const alreadyNotified = this.notifs.some(n => n.tripId === tripId && n.title.includes('Trip Baru'));
+                    if (!alreadyNotified) {
+                        this.notifs.unshift({
+                            id: Date.now(),
+                            type: 'blue',
+                            icon: 'ti-calendar-plus',
+                            title: 'Trip Baru Ditambahkan - ' + tripData.nama,
+                            desc: `Trip ke ${tripData.lokasi} dijadwalkan ${tripData.tanggal}.`,
+                            time: 'Baru saja',
+                            read: false,
+                            tripId: tripId
+                        });
+                    }
                     Toast.show('Trip baru berhasil ditambahkan!', 'success');
                 }
             }
@@ -220,18 +361,35 @@ const Trip = {
     async confirmDelete() {
         if (!this.deleteTargetId) return;
 
+        const deleteId = this.deleteTargetId;
+
+        // Try to delete from API/database first
+        let apiSuccess = false;
         try {
-            await fetch(`${Config.API_BASE_URL}/trips/${this.deleteTargetId}`, {
+            const response = await fetch(`${Config.API_BASE_URL}/trips/${deleteId}`, {
                 method: 'DELETE'
             });
+            const result = await response.json();
+            apiSuccess = result.success;
         } catch (error) {
-            console.log('API not available, deleting locally');
+            console.log('API delete failed:', error);
         }
 
-        this.trips = this.trips.filter(t => (t._id || t.id) !== this.deleteTargetId);
+        // Always remove from local array
+        this.trips = this.trips.filter(t => (t._id || t.id) !== deleteId);
         this.saveLocal();
-        if (typeof Dashboard !== 'undefined') Dashboard.render();
-        Toast.show('Trip berhasil dihapus!', 'success');
+
+        // Re-render Manajemen Trip table
+        if (typeof Trip !== 'undefined' && Trip.renderTable) {
+            Trip.renderTable(this.trips);
+        }
+
+        if (apiSuccess) {
+            Toast.show('Trip berhasil dihapus!', 'success');
+        } else {
+            Toast.show('Trip dihapus secara lokal (API gagal)', 'warning');
+        }
+
         this.deleteTargetId = null;
         Modal.close('modalHapus');
     },

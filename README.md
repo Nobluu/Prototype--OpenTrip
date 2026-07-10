@@ -1,87 +1,283 @@
-# OpenTrip MIS - Deployment Guide
+# OpenTrip MIS - Open Trip Management Information System
 
-## 🏗️ Stack
-
-- **Frontend**: HTML/CSS/JS (Static)
-- **Backend**: Vercel Serverless Functions
-- **Database**: MongoDB Atlas
+**Sistem informasi berbasis data untuk membantu manajer open trip mengelola jadwal, peserta, dan kinerja trip secara efisien.**
 
 ---
 
-## 🚀 Quick Deploy to Vercel
+## 📋 Table of Contents
 
-### 1. Buat MongoDB Atlas Database
+- [Overview](#overview)
+- [Tech Stack](#tech-stack)
+- [Features](#features)
+- [Quick Start](#quick-start)
+- [API Documentation](#api-documentation)
+- [Project Structure](#project-structure)
+- [Demo Credentials](#demo-credentials)
+- [Functional Requirements](#functional-requirements)
 
-1. Buka [mongodb.com/atlas](https://mongodb.com/atlas)
-2. Buat akun & login
-3. Klik **"Build a Database"**
-4. Pilih **M0 Free** (forever free)
-5. Region: Singapore
-6. Buat username & password
-7. Klik **"Connect"** → **"Connect your application"**
-8. Copy connection string
+---
 
-### 2. Deploy ke Vercel
+## 🎯 Overview
 
-```bash
-# Login Vercel
-npx vercel login
+| Info | Detail |
+|------|--------|
+| **Version** | v1.0 |
+| **Team** | Kelompok 5 - Tourism MIS |
+| **Members** | Galuh Tirta Permana, Nofal Izdihar Azmi, Dwi Pramesti, Zatya Nurmalia Septyanda Z |
+| **Product Owner** | Galuh Tirta Permana |
+| **Client** | Manajer Open Trip (Tourism Business) |
 
-# Deploy
-npx vercel --prod
+**Problem Statement:**
+Manajer open trip tidak dapat memantau performa trip, keuangan, dan kapasitas peserta secara real-time karena tidak tersedia sistem informasi terintegrasi.
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+|-------|-------------|
+| **Frontend** | HTML5, CSS3, Vanilla JavaScript |
+| **Backend** | Node.js, Express.js |
+| **Database** | MySQL (via Sequelize ORM) |
+| **Auth** | JWT (JSON Web Token) |
+| **Charts** | Chart.js |
+| **Icons** | Tabler Icons |
+| **PDF Export** | jsPDF |
+
+---
+
+## ✨ Features
+
+### Manager Features
+- [x] **Dashboard** - Ringkasan performa trip real-time
+- [x] **Statistik** - Total trip, peserta, pemasukan, profit
+- [x] **Grafik Tren** - Tren pemasukan, biaya, profit bulanan
+- [x] **Destinasi Populer** - Peringkat lokasi berdasarkan peserta
+- [x] **Laporan Keuangan** - Detail profit/loss per trip
+- [x] **Export** - PDF & CSV
+- [x] **Analisis Permintaan** - Insight & rekomendasi trip
+
+### Admin Features
+- [x] **CRUD Trip** - Create, Read, Update, Delete trip
+- [x] **Manajemen Biaya** - Input biaya operasional per trip
+- [x] **Monitoring Kapasitas** - Progress bar kapasitas peserta
+- [x] **Filter & Search** - Filter by status/lokasi, search by nama
+
+### Notifications
+- [x] **Auto Notification** - Kapasitas 90% & 100%
+- [x] **Trip Complete** - Auto notification when trip date passes
+- [x] **Mark Read** - Individual & bulk mark as read
+
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+- Node.js v18+
+- MySQL 5.7+ (via XAMPP atau install langsung)
+- npm atau yarn
+
+### 1. Setup Database
+
+Pastikan MySQL running (via XAMPP):
+
+```sql
+-- Buat database (jika belum ada)
+CREATE DATABASE tourism_db;
 ```
 
-### 3. Set Environment Variables
-
-Di Vercel Dashboard → Settings → Environment Variables:
-
-| Variable | Value |
-|----------|-------|
-| `MONGODB_URI` | `mongodb+srv://<username>:<password>@cluster.xxxxx.mongodb.net/opentrip?retryWrites=true&w=majority` |
-| `JWT_SECRET` | `your-secret-key` |
-
-### 4. Seed Data
+### 2. Install & Run
 
 ```bash
-# Pull environment variables
-npx vercel env pull .env.local
+# Clone project
+cd backend
 
 # Install dependencies
 npm install
 
-# Run seed
-node seed.js
+# Setup environment
+cp .env.example .env
+# Edit .env dengan konfigurasi MySQL Anda
+
+# Start server
+npm run dev
+```
+
+### 3. Access Application
+
+Buka browser: **http://localhost:3000**
+
+---
+
+## 📡 API Documentation
+
+### Base URL
+```
+http://localhost:3000/api
+```
+
+### Authentication
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/auth/login` | Login user |
+| GET | `/auth/me` | Get current user |
+
+**Request:**
+```json
+POST /api/auth/login
+{
+  "email": "manager@opentrip.id",
+  "password": "kelompok5"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "user": {
+    "id": 1,
+    "name": "Kelompok 5",
+    "email": "manager@opentrip.id",
+    "role": "manager"
+  },
+  "token": "eyJhbGci..."
+}
 ```
 
 ---
 
-## 📁 Project Structure (Vercel Ready)
+### Trips
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/trips` | Get all trips |
+| GET | `/trips/:id` | Get trip by ID |
+| POST | `/trips` | Create new trip |
+| PUT | `/trips/:id` | Update trip |
+| DELETE | `/trips/:id` | Delete trip |
+
+**Query Parameters (GET /trips):**
+| Param | Type | Description |
+|-------|------|-------------|
+| `page` | int | Page number (default: 1) |
+| `limit` | int | Items per page (default: 10) |
+| `status` | string | Filter by status |
+| `lokasi` | string | Filter by location |
+| `search` | string | Search by nama/lokasi |
+
+---
+
+### Dashboard
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/dashboard/stats` | Dashboard statistics |
+| GET | `/dashboard/monthly` | Monthly trend data |
+| GET | `/dashboard/categories` | Status distribution |
+
+**Response `/dashboard/stats`:**
+```json
+{
+  "success": true,
+  "data": {
+    "totalTrip": 8,
+    "totalPeserta": 124,
+    "totalPemasukan": 143300000,
+    "totalBiaya": 118300000,
+    "totalProfit": 25000000,
+    "dataTrend": 12.5,
+    "pesertaTrend": 8.2,
+    "profitTrend": 9.1
+  }
+}
+```
+
+---
+
+### Laporan (Reports)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/laporan` | Get all laporan |
+| GET | `/laporan/:id` | Get laporan by ID |
+| POST | `/laporan/generate/:tripId` | Generate laporan for trip |
+
+---
+
+### Notifications
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/notifications` | Get all notifications |
+| GET | `/notifications/unread/count` | Get unread count |
+| POST | `/notifications` | Create notification |
+| PUT | `/notifications/:id/read` | Mark as read |
+| PUT | `/notifications/read-all` | Mark all as read |
+| DELETE | `/notifications/:id` | Delete notification |
+
+---
+
+### Biaya (Costs)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/biaya/trip/:tripId` | Get biaya for trip |
+| POST | `/biaya/bulk/:tripId` | Save biaya for trip |
+
+---
+
+## 📁 Project Structure
 
 ```
 opentrip-mis/
-├── api/                    # Vercel Serverless Functions
+├── backend/
 │   ├── _lib/
-│   │   ├── db.js          # MongoDB connection
-│   │   ├── auth.js        # JWT utilities
-│   │   └── models/        # Mongoose models
-│   ├── auth/
-│   │   ├── login.js       # POST /api/auth/login
-│   │   └── me.js          # GET /api/auth/me
-│   ├── trips/
-│   │   ├── index.js       # GET, POST /api/trips
-│   │   └── [id].js        # GET, PUT, DELETE /api/trips/:id
-│   └── dashboard/
-│       ├── stats.js       # GET /api/dashboard/stats
-│       ├── monthly.js     # GET /api/dashboard/monthly
-│       └── categories.js  # GET /api/dashboard/categories
-├── public/                # Static frontend files
-│   ├── index.html         # Login page
-│   ├── dashboard.html     # Main dashboard
-│   ├── js/                # JavaScript modules
-│   └── css/               # Stylesheets
-├── vercel.json            # Vercel config
-├── seed.js                # Database seeder
-└── package.json
+│   │   ├── database.js       # MySQL/Sequelize connection
+│   │   └── models/           # Sequelize models
+│   │       ├── User.js
+│   │       ├── Trip.js
+│   │       ├── Biaya.js
+│   │       ├── Lap.js
+│   │       └── Notification.js
+│   ├── routes/
+│   │   ├── auth.routes.js
+│   │   ├── trip.routes.js
+│   │   ├── biaya.routes.js
+│   │   ├── laporan.routes.js
+│   │   ├── notification.routes.js
+│   │   └── dashboard.routes.js
+│   ├── server.js             # Express app entry
+│   ├── .env                  # Environment config
+│   └── package.json
+├── frontend/
+│   ├── index.html            # Login page
+│   ├── dashboard.html        # Main application
+│   ├── css/                  # Stylesheets
+│   │   ├── variables.css
+│   │   ├── base.css
+│   │   ├── components.css
+│   │   ├── layout.css
+│   │   ├── dashboard.css
+│   │   ├── login.css
+│   │   ├── modals.css
+│   │   └── tables.css
+│   └── js/                   # JavaScript modules
+│       ├── api.js            # API client
+│       ├── config.js         # App configuration
+│       ├── auth.js           # Authentication
+│       ├── app.js            # Main app logic
+│       ├── dashboard.js      # Dashboard module
+│       ├── trip.js           # Trip management
+│       ├── laporan.js         # Reports module
+│       ├── export.js          # PDF/CSV export
+│       ├── notifikasi.js      # Notifications
+│       ├── utils.js          # Utility functions
+│       ├── toast.js          # Toast notifications
+│       └── modal.js          # Modal utilities
+├── PRD_OpenTrip_MIS_Kelompok5.md  # Product Requirements Doc
+└── README.md                 # This file
 ```
 
 ---
@@ -91,76 +287,69 @@ opentrip-mis/
 | Role | Email | Password |
 |------|-------|----------|
 | Manager | manager@opentrip.id | kelompok5 |
-| Admin | admin@opentrip.id | admin123 |
 
 ---
 
-## 🌐 API Endpoints
+## ✅ Functional Requirements
 
-### Auth
-- `POST /api/auth/login` - Login user
-- `GET /api/auth/me` - Get current user
+### FR Table: Manager
 
-### Trips
-- `GET /api/trips` - Get all trips
-- `POST /api/trips` - Create new trip
-- `GET /api/trips/:id` - Get trip by ID
-- `PUT /api/trips/:id` - Update trip
-- `DELETE /api/trips/:id` - Delete trip
+| FR ID | Requirement | Status |
+|-------|-------------|--------|
+| FR-001 | Dashboard ringkasan performa trip | ✅ |
+| FR-002 | Laporan keuangan detail per trip | ✅ |
+| FR-003 | Grafik tren popularitas trip | ✅ |
+| FR-004 | Notifikasi otomatis kapasitas 90%/100% | ✅ |
+| FR-005 | Adjust jadwal/kuota trip | ✅ |
+| FR-006 | Export laporan PDF/CSV | ✅ |
 
-### Dashboard
-- `GET /api/dashboard/stats` - Dashboard statistics
-- `GET /api/dashboard/monthly` - Monthly data
-- `GET /api/dashboard/categories` - Category distribution
+### FR Table: Admin
+
+| FR ID | Requirement | Status |
+|-------|-------------|--------|
+| FR-007 | Input data trip baru | ✅ |
+| FR-008 | Input biaya operasional per trip | ✅ |
+| FR-009 | Auto calculate profit/loss | ✅ |
+| FR-010 | Display trips dengan status real-time | ✅ |
+| FR-011 | Update jumlah peserta | ✅ |
 
 ---
 
-## ⚙️ Local Development
+## 📊 Success Metrics
+
+| Metric | Target | Current |
+|--------|--------|---------|
+| Waktu laporan performa | < 2 menit | ✅ |
+| Trip dengan data lengkap | 100% | ✅ |
+| Insiden overbooking | 0 | ✅ |
+| Adopsi sistem | > 80% | In Progress |
+
+---
+
+## 🧪 Testing
+
+### API Testing
 
 ```bash
-# Clone / Download project
-cd opentrip-mis
+# Login
+curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"manager@opentrip.id","password":"kelompok5"}'
 
-# Install dependencies
-npm install
+# Get Dashboard Stats
+curl http://localhost:3000/api/dashboard/stats \
+  -H "Authorization: Bearer <token>"
 
-# Setup environment
-cp .env.example .env.local
-# Edit .env.local with your MongoDB URI
-
-# Seed database
-node seed.js
-
-# Run local dev server
-npx vercel dev
+# Get Trips
+curl http://localhost:3000/api/trips \
+  -H "Authorization: Bearer <token>"
 ```
-
----
-
-## 📱 Features
-
-- ✅ Dashboard dengan statistik trip
-- ✅ Manajemen trip (CRUD)
-- ✅ Laporan keuangan otomatis
-- ✅ Grafik tren & analisis
-- ✅ Notifikasi kapasitas
-- ✅ Export PDF/CSV
-- ✅ Login dengan JWT
-- ✅ Responsive design
-
----
-
-## 🛠️ Tech Stack
-
-- **Hosting**: Vercel
-- **Database**: MongoDB Atlas (M0 Free)
-- **Auth**: JWT
-- **Charts**: Chart.js
-- **Icons**: Tabler Icons
-- **PDF Export**: jsPDF
 
 ---
 
 ## 📄 License
 
-MIT - Created by Kelompok 5 - Tourism MIS
+MIT License
+
+Dibuat oleh **Kelompok 5 - Tourism MIS**  
+Information System Development 2025/2026
