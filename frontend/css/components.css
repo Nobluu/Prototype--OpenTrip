@@ -76,6 +76,7 @@ select.form-input { cursor: pointer; }
 .card-title { font-size: 14px; font-weight: 700; color: var(--text); }
 .card-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 .card-body { padding: 16px 20px; }
+.card-actions { display: flex; gap: 8px; align-items: center; }
 
 /* Insight Cards */
 .insight-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
@@ -122,6 +123,76 @@ select.form-input { cursor: pointer; }
 .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
 .empty-state i { font-size: 40px; display: block; margin-bottom: 8px; }
 
+/* Error State - Retry Button */
+.error-state { text-align: center; padding: 32px 20px; color: var(--text-muted); }
+.error-state i { font-size: 36px; display: block; margin-bottom: 8px; color: var(--red); }
+.error-state .error-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.error-state .error-desc { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+.error-state .btn-retry { background: var(--red-light); color: var(--red); border: 1.5px solid var(--red-light); padding: 8px 20px; font-size: 13px; font-weight: 600; border-radius: var(--radius); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all var(--transition); }
+.error-state .btn-retry:hover { background: var(--red); color: #fff; }
+.error-state.card { border-color: var(--red-light); }
+
 /* Profit Colors */
 .pos { color: #16a34a; font-weight: 600; }
 .neg { color: var(--red); font-weight: 600; }
+.profit-neg { display: inline-flex; align-items: center; }
+
+/* Archive Badge */
+.archive-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--gray-light);
+    color: var(--gray-dark);
+}
+
+/* Pending Action Badge */
+.pending-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--orange-light);
+    color: var(--orange);
+    margin-left: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Adjust Button in Notifications */
+.notif-actions {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+}
+
+.btn-adjust {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: var(--blue-mid);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition);
+}
+
+.btn-adjust:hover {
+    background: var(--blue-dark);
+}
+
+.btn-adjust-sm {
+    padding: 6px 10px;
+    font-size: 11px;
+}

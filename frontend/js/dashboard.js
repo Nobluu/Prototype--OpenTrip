@@ -1,165 +1,315 @@
 /**
- * Dashboard Module - Full API Integration
+ * Dashboard Module - Working Version
  */
 const Dashboard = {
     charts: {},
-    stats: {},
-    monthlyData: [],
-    categoriesData: [],
 
-    async init() {
+    init: function() {
         try {
-            await Trip.init();
-            await this.loadData();
+            Trip.init();
             this.render();
         } catch (error) {
             console.error('Dashboard init error:', error);
         }
     },
 
-    async loadData() {
-        try {
-            // Load dashboard stats
-            const statsRes = await api.getDashboardStats();
-            if (statsRes.success) {
-                this.stats = statsRes.data;
-            }
-
-            // Load monthly data
-            const monthlyRes = await api.getDashboardMonthly();
-            if (monthlyRes.success) {
-                this.monthlyData = monthlyRes.data;
-            }
-
-            // Load categories
-            const catRes = await api.getDashboardCategories();
-            if (catRes.success) {
-                this.categoriesData = catRes.data;
-            }
-        } catch (error) {
-            console.log('Failed to load dashboard data:', error);
-        }
-    },
-
-    render() {
-        // Reload data from localStorage to get latest
+    render: function() {
         if (typeof Trip !== 'undefined' && Trip.reload) Trip.reload();
         this.renderStats();
         this.renderTable();
         this.renderDestinations();
         this.renderNotifs();
-        this.renderChart();
+        this.renderCharts();
         this.updateNotifBadge();
     },
 
-    renderStats() {
-        const container = document.getElementById('statsGrid');
+    renderStats: function() {
+        var container = document.getElementById('statsGrid');
         if (!container) return;
 
-        const totalPemasukan = this.stats.totalPemasukan || (Trip.trips ? Trip.trips.reduce((s, t) => s + t.pendapatan, 0) : 0);
-        const totalProfit = this.stats.totalProfit || (Trip.trips ? Trip.trips.reduce((s, t) => s + Utils.calcProfit(t), 0) : 0);
-        const totalPeserta = this.stats.totalPeserta || (Trip.trips ? Trip.trips.reduce((s, t) => s + t.peserta, 0) : 0);
-        const totalTrip = this.stats.totalTrip || (Trip.trips ? Trip.trips.length : 0);
+        var allTrips = Trip.trips || [];
+        var totalPemasukan = 0;
+        var totalBiaya = 0;
+        var totalPeserta = 0;
 
-        container.innerHTML = `
-            <div class="stat-card stat-blue"><div class="stat-header"><div class="stat-label">Total Trip</div><div class="stat-icon si-blue"><i class="ti ti-route"></i></div></div><div class="stat-value">${totalTrip}</div><div class="stat-change up"><i class="ti ti-trending-up"></i> +8 dari bulan lalu</div></div>
-            <div class="stat-card stat-teal"><div class="stat-header"><div class="stat-label">Total Peserta</div><div class="stat-icon si-teal"><i class="ti ti-users"></i></div></div><div class="stat-value">${totalPeserta.toLocaleString('id-ID')}</div><div class="stat-change up"><i class="ti ti-trending-up"></i> +143 dari bulan lalu</div></div>
-            <div class="stat-card stat-amber"><div class="stat-header"><div class="stat-label">Total Pemasukan</div><div class="stat-icon si-amber"><i class="ti ti-coin"></i></div></div><div class="stat-value">${Utils.formatRupiah(totalPemasukan)}</div><div class="stat-change up"><i class="ti ti-trending-up"></i> +12.4% dari bulan lalu</div></div>
-            <div class="stat-card stat-green"><div class="stat-header"><div class="stat-label">Total Profit</div><div class="stat-icon si-green"><i class="ti ti-chart-line"></i></div></div><div class="stat-value">${Utils.formatRupiah(totalProfit)}</div><div class="stat-change up"><i class="ti ti-trending-up"></i> +9.1% dari bulan lalu</div></div>
-        `;
+        for (var i = 0; i < allTrips.length; i++) {
+            var t = allTrips[i];
+            totalPemasukan += parseFloat(t.pendapatan) || 0;
+            var biaya = t.biaya || {};
+            var biayaVals = Object.values(biaya);
+            for (var j = 0; j < biayaVals.length; j++) {
+                totalBiaya += parseFloat(biayaVals[j]) || 0;
+            }
+            totalPeserta += parseInt(t.peserta) || 0;
+        }
 
-        const dateEl = document.getElementById('dashDate');
+        var totalProfit = totalPemasukan - totalBiaya;
+        var totalTrip = allTrips.length;
+        var activeTrip = 0;
+        for (var k = 0; k < allTrips.length; k++) {
+            if (allTrips[k].status !== 'selesai') activeTrip++;
+        }
+
+        var profitWarning = totalProfit < 0 ? '<i class="ti ti-alert-triangle" style="font-size:14px;color:var(--red);margin-right:6px;"></i>' : '';
+        var profitClass = totalProfit < 0 ? 'neg' : 'pos';
+        var statRed = totalProfit < 0 ? 'stat-red' : 'stat-green';
+        var siRed = totalProfit < 0 ? 'si-red' : 'si-green';
+        var trendDown = totalProfit < 0 ? 'down' : 'up';
+        var profitLabel = totalProfit < 0 ? 'Rugi' : 'Untung';
+
+        container.innerHTML =
+            '<div class="stat-card stat-blue"><div class="stat-header"><div class="stat-label">Total Trip</div><div class="stat-icon si-blue"><i class="ti ti-route"></i></div></div><div class="stat-value">' + totalTrip + '</div><div class="stat-change up"><i class="ti ti-route"></i> ' + activeTrip + ' aktif</div></div>' +
+            '<div class="stat-card stat-teal"><div class="stat-header"><div class="stat-label">Total Peserta</div><div class="stat-icon si-teal"><i class="ti ti-users"></i></div></div><div class="stat-value">' + totalPeserta + '</div><div class="stat-change up"><i class="ti ti-users"></i> Total</div></div>' +
+            '<div class="stat-card stat-amber"><div class="stat-header"><div class="stat-label">Total Pemasukan</div><div class="stat-icon si-amber"><i class="ti ti-coin"></i></div></div><div class="stat-value">' + Utils.formatRupiah(totalPemasukan) + '</div><div class="stat-change up"><i class="ti ti-trending-up"></i> ' + allTrips.length + ' trip</div></div>' +
+            '<div class="stat-card ' + statRed + '"><div class="stat-header"><div class="stat-label">Total Profit</div><div class="stat-icon ' + siRed + '"><i class="ti ti-chart-line"></i></div></div><div class="stat-value ' + profitClass + '">' + profitWarning + Utils.formatRupiah(totalProfit) + '</div><div class="stat-change ' + trendDown + '"><i class="ti ti-trending-' + trendDown + '"></i> ' + profitLabel + '</div></div>';
+
+        var dateEl = document.getElementById('dashDate');
         if (dateEl) dateEl.textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     },
 
-    renderTable() {
-        const tbody = document.getElementById('dashTableBody');
+    renderTable: function() {
+        var tbody = document.getElementById('dashTableBody');
+        var errorEl = document.getElementById('dashTableError');
+        var containerEl = document.getElementById('dashTableContainer');
+
+        if (Trip.loadError && (!Trip.trips || Trip.trips.length === 0)) {
+            if (errorEl) errorEl.style.display = 'block';
+            if (containerEl) containerEl.style.display = 'none';
+            return;
+        }
+
+        if (errorEl) errorEl.style.display = 'none';
+        if (containerEl) containerEl.style.display = 'block';
+
         if (!tbody || !Trip.trips) return;
-        tbody.innerHTML = Trip.trips.slice(0, 5).map(t => {
-            const profit = Utils.calcProfit(t);
-            return `<tr>
-                <td class="td-bold">${t.nama}</td>
-                <td>${Utils.formatDate(t.tanggal)}</td>
-                <td>${t.lokasi}</td>
-                <td>${t.peserta}/${t.kuota}</td>
-                <td class="${profit >= 0 ? 'pos' : 'neg'}">${Utils.formatRupiah(profit)}</td>
-                <td>${Utils.getStatusBadge(t.status)}</td>
-            </tr>`;
-        }).join('');
+
+        var activeTrips = [];
+        for (var i = 0; i < Trip.trips.length; i++) {
+            if (Trip.trips[i].status !== 'selesai') activeTrips.push(Trip.trips[i]);
+        }
+
+        if (activeTrips.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#888;padding:20px;">Tidak ada trip aktif saat ini</td></tr>';
+            return;
+        }
+
+        var html = '';
+        for (var i = 0; i < Math.min(5, activeTrips.length); i++) {
+            var t = activeTrips[i];
+            var profit = Utils.calcProfit(t);
+            html += '<tr onclick="Trip.openDetail(' + t.id + ')" style="cursor:pointer;">' +
+                '<td class="td-bold" style="color:var(--blue-mid);">' + t.nama + ' <i class="ti ti-external-link" style="font-size:11px;opacity:0.5;"></i></td>' +
+                '<td>' + Utils.formatDate(t.tanggal) + '</td>' +
+                '<td>' + t.lokasi + '</td>' +
+                '<td>' + t.peserta + '/' + t.kuota + '</td>' +
+                '<td>' + Utils.formatProfit(profit) + '</td>' +
+                '<td>' + Utils.getStatusBadge(t.status) + '</td>' +
+                '</tr>';
+        }
+        tbody.innerHTML = html;
     },
 
-    renderDestinations() {
-        const container = document.getElementById('destBars');
-        if (!container || !Trip.trips) return;
-        const dests = [...new Set(Trip.trips.map(t => t.lokasi.split(',')[0]))].map(l => ({
-            name: l,
-            peserta: Trip.trips.filter(t => t.lokasi.includes(l)).reduce((s, t) => s + t.peserta, 0)
-        })).sort((a, b) => b.peserta - a.peserta).slice(0, 5);
-        const max = Math.max(...dests.map(d => d.peserta), 1);
-        container.innerHTML = dests.map(d => `<div class="dest-item"><div class="dest-meta"><span class="dest-name">${d.name}</span><span class="dest-num">${d.peserta} peserta</span></div><div class="progress-wrap"><div class="progress-bar-bg"><div class="progress-bar" style="width:${d.peserta / max * 100}%;background:var(--blue-mid)"></div></div></div></div>`).join('');
+    renderDestinations: function() {
+        var container = document.getElementById('destBars');
+        var allTrips = Trip.trips || [];
+        if (!container || allTrips.length === 0) return;
+
+        var destMap = {};
+        for (var i = 0; i < allTrips.length; i++) {
+            var loc = allTrips[i].lokasi.split(',')[0];
+            if (!destMap[loc]) destMap[loc] = 0;
+            destMap[loc] += parseInt(allTrips[i].peserta) || 0;
+        }
+
+        var dests = [];
+        for (var loc in destMap) {
+            dests.push({ name: loc, peserta: destMap[loc] });
+        }
+        dests.sort(function(a, b) { return b.peserta - a.peserta; });
+        dests = dests.slice(0, 5);
+
+        var max = 1;
+        for (var i = 0; i < dests.length; i++) {
+            if (dests[i].peserta > max) max = dests[i].peserta;
+        }
+
+        var html = '';
+        for (var i = 0; i < dests.length; i++) {
+            var d = dests[i];
+            var width = (d.peserta / max * 100).toFixed(1);
+            html += '<div class="dest-item">' +
+                '<div class="dest-meta"><span class="dest-name">' + d.name + '</span><span class="dest-num">' + d.peserta + ' peserta</span></div>' +
+                '<div class="progress-wrap"><div class="progress-bar-bg"><div class="progress-bar" style="width:' + width + '%;background:var(--blue-mid);"></div></div></div>' +
+                '</div>';
+        }
+        container.innerHTML = html;
     },
 
-    async renderNotifs() {
-        const container = document.getElementById('dashNotifList');
+    renderNotifs: function() {
+        var container = document.getElementById('dashNotifList');
         if (!container) return;
 
-        await Trip.loadNotifications();
+        Trip.loadNotifications();
 
-        if (Trip.notifs.length === 0) {
+        if (!Trip.notifs || Trip.notifs.length === 0) {
             container.innerHTML = '<p style="text-align:center;color:#888;padding:20px;">Belum ada notifikasi</p>';
             return;
         }
 
-        container.innerHTML = Trip.notifs.slice(0, 3).map(n => `<div class="notif-item ${n.read ? '' : 'notif-unread'}"><div class="notif-icon" style="background:var(--${n.type}-light);color:var(--${n.type})"><i class="ti ${n.icon}"></i></div><div class="notif-body"><div class="notif-title">${n.title}</div><div class="notif-desc">${n.desc}</div><div class="notif-time">${n.time}</div></div></div>`).join('');
+        var html = '';
+        var count = Math.min(3, Trip.notifs.length);
+        for (var i = 0; i < count; i++) {
+            var n = Trip.notifs[i];
+            var unreadClass = n.read ? '' : 'notif-unread';
+            var pendingBadge = n.isPending ? '<span class="pending-badge">&#9203; Pending</span>' : '';
+
+            html += '<div class="notif-item ' + unreadClass + '">' +
+                '<div class="notif-icon" style="background:var(--' + n.type + '-light);color:var(--' + n.type + ')">' +
+                '<i class="ti ' + n.icon + '"></i>' +
+                '</div>' +
+                '<div class="notif-body">' +
+                '<div class="notif-title">' + n.title + ' ' + pendingBadge + '</div>' +
+                '<div class="notif-desc">' + n.desc + '</div>' +
+                '<div class="notif-time">' + n.time + '</div>' +
+                '</div>' +
+                '</div>';
+        }
+        container.innerHTML = html;
     },
 
-    updateNotifBadge() {
-        const badge = document.getElementById('notifBadge');
-        const unreadCount = Trip.notifs ? Trip.notifs.filter(n => !n.read).length : 0;
-        if (badge) badge.textContent = unreadCount;
-        const countEl = document.getElementById('notifCount');
-        if (countEl) countEl.textContent = `${unreadCount} notifikasi belum dibaca`;
-    },
+    updateNotifBadge: function() {
+        var badge = document.getElementById('notifBadge');
+        var unreadCount = 0;
+        var pendingCount = 0;
 
-    renderChart() {
-        const ctx = document.getElementById('chartBar');
-        if (!ctx) return;
-        if (this.charts.main) this.charts.main.destroy();
-
-        // Use monthly data from API if available
-        const labels = this.monthlyData.labels || ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'];
-        const values = this.monthlyData.values || [45, 52, 48, 61, 55, 58];
-
-        // For now use mock data for income/expense/profit
-        const dataPemasukan = labels.map(() => Math.floor(Math.random() * 20) + 40);
-        const dataBiaya = dataPemasukan.map(p => Math.floor(p * 0.6));
-        const dataProfit = dataPemasukan.map((p, i) => p - dataBiaya[i]);
-
-        this.charts.main = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: labels,
-                datasets: [
-                    { label: 'Pemasukan', data: dataPemasukan, backgroundColor: '#185FA5' },
-                    { label: 'Biaya', data: dataBiaya, backgroundColor: '#1D9E75' },
-                    { label: 'Profit', data: dataProfit, backgroundColor: '#E24B4A' }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: v => 'Rp' + v + 'jt'
-                        }
-                    }
+        if (Trip.notifs) {
+            for (var i = 0; i < Trip.notifs.length; i++) {
+                if (!Trip.notifs[i].read) {
+                    unreadCount++;
+                    if (Trip.notifs[i].isPending) pendingCount++;
                 }
             }
-        });
+        }
+
+        if (badge) {
+            badge.textContent = unreadCount;
+            if (pendingCount > 0) {
+                badge.style.background = 'var(--orange)';
+                badge.title = pendingCount + ' Pending Action';
+            } else {
+                badge.style.background = '';
+                badge.title = '';
+            }
+        }
+    },
+
+    renderCharts: function() {
+        var allTrips = Trip.trips || [];
+        if (allTrips.length === 0) return;
+
+        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        // Chart 1: Bar Chart
+        var ctxBar = document.getElementById('chartBar');
+        if (ctxBar) {
+            if (this.charts.bar) this.charts.bar.destroy();
+
+            var dataPemasukan = [];
+            var dataBiaya = [];
+            for (var mi = 0; mi < months.length; mi++) {
+                var monthTrips = allTrips.filter(function(t) { return new Date(t.tanggal).getMonth() === mi; });
+                var totP = 0, totB = 0;
+                for (var ti = 0; ti < monthTrips.length; ti++) {
+                    totP += parseFloat(monthTrips[ti].pendapatan) || 0;
+                    var biaya = monthTrips[ti].biaya || {};
+                    var biayaVals = Object.values(biaya);
+                    for (var bi = 0; bi < biayaVals.length; bi++) {
+                        totB += parseFloat(biayaVals[bi]) || 0;
+                    }
+                }
+                dataPemasukan.push(totP / 1000000);
+                dataBiaya.push(totB / 1000000);
+            }
+            var dataProfit = dataPemasukan.map(function(p, i) { return p - dataBiaya[i]; });
+
+            this.charts.bar = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: months,
+                    datasets: [
+                        { label: 'Pemasukan', data: dataPemasukan, backgroundColor: '#185FA5' },
+                        { label: 'Biaya', data: dataBiaya, backgroundColor: '#1D9E75' },
+                        { label: 'Profit', data: dataProfit, backgroundColor: '#E24B4A' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        // Chart 2: Line Chart
+        var ctxTren = document.getElementById('chartTrenProfit');
+        if (ctxTren) {
+            if (this.charts.tren) this.charts.tren.destroy();
+
+            var profitData = [];
+            for (var mi = 0; mi < months.length; mi++) {
+                var monthTrips = allTrips.filter(function(t) { return new Date(t.tanggal).getMonth() === mi; });
+                var totP = 0;
+                for (var ti = 0; ti < monthTrips.length; ti++) {
+                    totP += Utils.calcProfit(monthTrips[ti]) / 1000000;
+                }
+                profitData.push(totP);
+            }
+
+            this.charts.tren = new Chart(ctxTren, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'Profit (jt)',
+                        data: profitData,
+                        borderColor: '#1D9E75',
+                        backgroundColor: 'rgba(29,158,117,0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        // Chart 3: Doughnut
+        var ctxDist = document.getElementById('chartDistribusi');
+        if (ctxDist) {
+            if (this.charts.dist) this.charts.dist.destroy();
+
+            var sortedTrips = allTrips.slice().sort(function(a, b) {
+                return (parseFloat(b.pendapatan) || 0) - (parseFloat(a.pendapatan) || 0);
+            }).slice(0, 5);
+
+            this.charts.dist = new Chart(ctxDist, {
+                type: 'doughnut',
+                data: {
+                    labels: sortedTrips.map(function(t) { return t.nama; }),
+                    datasets: [{
+                        data: sortedTrips.map(function(t) { return (parseFloat(t.pendapatan) || 0) / 1000000; }),
+                        backgroundColor: ['#185FA5', '#1D9E75', '#BA7517', '#E24B4A', '#888780']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
     }
 };

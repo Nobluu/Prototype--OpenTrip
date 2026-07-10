@@ -98,7 +98,9 @@ const Export = {
         const rows = data.map((t, i) => {
             const totalBiaya = Utils.calcTotalBiaya(t);
             const profit = t.pendapatan - totalBiaya;
-            const profitClass = profit >= 0 ? 'color: #1D9E75;' : 'color: #E24B4A;';
+            const profitClass = profit >= 0 ? 'profit-positive' : 'profit-negative';
+            const profitIcon = profit < 0 ? '<i class="ti ti-alert-triangle" style="font-size:12px;margin-right:4px;"></i>' : '';
+            const profitValue = Utils.formatRupiah(profit);
 
             return `
                 <tr>
@@ -108,7 +110,7 @@ const Export = {
                     <td>${t.lokasi}</td>
                     <td style="text-align:right">${Utils.formatRupiah(t.pendapatan)}</td>
                     <td style="text-align:right">${Utils.formatRupiah(totalBiaya)}</td>
-                    <td style="text-align:right;font-weight:bold;${profitClass}">${Utils.formatRupiah(profit)}</td>
+                    <td style="text-align:right;font-weight:bold;${profit < 0 ? 'color:#E24B4A;' : 'color:#1D9E75;'}">${profitIcon}${profitValue}</td>
                     <td>${Utils.getStatusBadge(t.status)}</td>
                 </tr>
             `;
@@ -313,7 +315,7 @@ const Export = {
         </div>
         <div class="summary-row">
             <span>Profit/Loss</span>
-            <span class="${profit >= 0 ? 'profit-positive' : 'profit-negative'}">${Utils.formatRupiah(profit)}</span>
+            <span class="${profit >= 0 ? 'profit-positive' : 'profit-negative'}">${profit < 0 ? '<span style="font-size:16px;">⚠️ </span>' : ''}${Utils.formatRupiah(profit)}</span>
         </div>
     </div>
 </body>

@@ -1,72 +1,100 @@
 /**
- * Notifikasi Module - Full API Integration
+ * Notifikasi Module - Working Version
  */
 const Notifikasi = {
-    async render() {
-        const list = document.getElementById('notifList');
+    render: function() {
+        var list = document.getElementById('notifList');
         if (!list) return;
 
-        await Trip.loadNotifications();
+        Trip.loadNotifications();
 
-        if (Trip.notifs.length === 0) {
-            list.innerHTML = `
-                <div style="text-align:center;padding:40px;color:#888;">
-                    <i class="ti ti-bell-off" style="font-size:48px;margin-bottom:10px;display:block;"></i>
-                    <p>Tidak ada notifikasi</p>
-                </div>
-            `;
+        if (!Trip.notifs || Trip.notifs.length === 0) {
+            list.innerHTML = '<div style="text-align:center;padding:40px;color:#888;"><i class="ti ti-bell-off" style="font-size:48px;margin-bottom:10px;display:block;"></i><p>Tidak ada notifikasi</p></div>';
             return;
         }
 
-        list.innerHTML = Trip.notifs.map(n => `
-            <div class="notif-item ${n.read ? '' : 'notif-unread'}" onclick="Notifikasi.markRead(${n.id})">
-                <div class="notif-icon" style="background:var(--${n.type}-light);color:var(--${n.type})">
-                    <i class="ti ${n.icon}"></i>
-                </div>
-                <div class="notif-body">
-                    <div class="notif-title">${n.title}</div>
-                    <div class="notif-desc">${n.desc}</div>
-                    <div class="notif-time">${n.time}</div>
-                </div>
-            </div>
-        `).join('');
+        var html = '';
+        for (var i = 0; i < Trip.notifs.length; i++) {
+            var n = Trip.notifs[i];
+            var unreadClass = n.read ? '' : 'notif-unread';
+            var pendingBadge = n.isPending ? '<span class="pending-badge">&#9203; Pending Action</span>' : '';
+
+            html += '<div class="notif-item ' + unreadClass + '">' +
+                '<div class="notif-icon" style="background:var(--' + n.type + '-light);color:var(--' + n.type + ')">' +
+                '<i class="ti ' + n.icon + '"></i>' +
+                '</div>' +
+                '<div class="notif-body">' +
+                '<div class="notif-title">' + n.title + ' ' + pendingBadge + '</div>' +
+                '<div class="notif-desc">' + n.desc + '</div>' +
+                '<div class="notif-time">' + n.time + '</div>' +
+                '</div>' +
+                '</div>';
+        }
+        list.innerHTML = html;
 
         this.updateBadge();
     },
 
-    updateBadge() {
-        const unreadCount = Trip.notifs.filter(n => !n.read).length;
-        const badge = document.getElementById('notifBadge');
-        const countEl = document.getElementById('notifCount');
+    updateBadge: function() {
+        var unreadCount = 0;
+        var pendingCount = 0;
 
-        if (badge) badge.textContent = unreadCount;
-        if (countEl) countEl.textContent = `${unreadCount} notifikasi belum dibaca`;
-    },
-
-    async markRead(id) {
-        try {
-            await api.markNotifRead(id);
-            // Update local state
-            const n = Trip.notifs.find(n => n.id === id);
-            if (n) {
-                n.read = true;
+        if (Trip.notifs) {
+            for (var i = 0; i < Trip.notifs.length; i++) {
+                if (!Trip.notifs[i].read) {
+                    unreadCount++;
+                    if (Trip.notifs[i].isPending) pendingCount++;
+                }
             }
-            this.render();
-            Toast.show('Notifikasi ditandai sudah dibaca', 'success');
-        } catch (error) {
-            Toast.show('Gagal menandai notifikasi', 'error');
+        }
+
+        var badge = document.getElementById('notifBadge');
+        var countEl = document.getElementById('notifCount');
+
+        if (badge) {
+            badge.textContent = unreadCount;
+            if (pendingCount > 0) {
+                badge.style.background = 'var(--orange)';
+                badge.title = pendingCount + ' Pending Action';
+            } else {
+                badge.style.background = '';
+                badge.title = '';
+            }
+        }
+
+        if (countEl) {
+            countEl.textContent = unreadCount + ' notifikasi belum dibaca';
         }
     },
 
-    async markAllRead() {
-        try {
-            await api.markAllRead();
-            // Update local state
-            Trip.notifs.forEach(n => n.read = true);
-            this.render();
-            Toast.show('Semua notifikasi ditandai sudah dibaca!', 'success');
-        } catch (error) {
-            Toast.show('Gagal menandai semua notifikasi', 'error');
+    markRead: function(id) {
+        for (var i = 0; i < Trip.notifs.length; i++) {
+            if (Trip.notifs[i].id === id) {
+                Trip.notifs[i].read = true;
+                Trip.notifs[i].isPending = false;
+                break;
+            }
         }
+        api.markNotifRead(id).then(function() {
+            Notifikasi.render();
+            Toast.show('Notifikasi ditandai sudah dibaca', 'success');
+        }).catch(function() {
+            Notifikasi.render();
+            Toast.show('Notifikasi ditandai sudah dibaca (offline)', 'info');
+        });
+    },
+
+    markAllRead: function() {
+        for (var i = 0; i < Trip.notifs.length; i++) {
+            Trip.notifs[i].read = true;
+            Trip.notifs[i].isPending = false;
+        }
+        api.markAllRead().then(function() {
+            Notifikasi.render();
+            Toast.show('Semua notifikasi ditandai sudah dibaca!', 'success');
+        }).catch(function() {
+            Notifikasi.render();
+            Toast.show('Semua notifikasi ditandai sudah dibaca (offline)', 'info');
+        });
     }
 };

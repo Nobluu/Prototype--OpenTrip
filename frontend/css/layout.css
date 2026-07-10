@@ -67,6 +67,7 @@
 .stat-teal::before { background: var(--teal); }
 .stat-amber::before { background: var(--orange); }
 .stat-green::before { background: var(--green); }
+.stat-red::before { background: var(--red); }
 .stat-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
 .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
 .stat-icon { width: 38px; height: 38px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; font-size: 18px; }
@@ -74,6 +75,7 @@
 .si-teal { background: var(--teal-light); color: var(--teal); }
 .si-amber { background: var(--orange-light); color: var(--orange); }
 .si-green { background: var(--green-light); color: var(--green); }
+.si-red { background: var(--red-light); color: var(--red); }
 .stat-value { font-size: 26px; font-weight: 800; color: var(--text); letter-spacing: -.5px; line-height: 1; }
 .stat-change { font-size: 11px; margin-top: 6px; display: flex; align-items: center; gap: 3px; font-weight: 500; }
 .up { color: var(--teal); }

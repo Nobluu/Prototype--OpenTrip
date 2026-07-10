@@ -57,6 +57,16 @@ router.get('/:id', async (req, res) => {
 // Create trip
 router.post('/', async (req, res) => {
     try {
+        const { peserta, kuota } = req.body;
+
+        // Validasi: peserta tidak boleh melebihi kuota
+        if (peserta !== undefined && kuota !== undefined && Number(peserta) > Number(kuota)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Jumlah peserta melebihi kapasitas trip. Tidak dapat menyimpan.'
+            });
+        }
+
         const trip = await Trip.create(req.body);
         res.status(201).json({ success: true, data: trip });
     } catch (error) {
@@ -69,6 +79,25 @@ router.put('/:id', async (req, res) => {
     try {
         const trip = await Trip.findByPk(req.params.id);
         if (!trip) return res.status(404).json({ success: false, message: 'Trip not found' });
+
+        const { peserta, kuota } = req.body;
+
+        // Validasi: peserta tidak boleh melebihi kuota
+        if (peserta !== undefined && kuota !== undefined && Number(peserta) > Number(kuota)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Jumlah peserta melebihi kapasitas trip. Tidak dapat menyimpan.'
+            });
+        }
+
+        // Validasi juga saat hanya update peserta saja (ambil kuota dari data existing)
+        if (peserta !== undefined && !kuota && Number(peserta) > trip.kuota) {
+            return res.status(400).json({
+                success: false,
+                message: 'Jumlah peserta melebihi kapasitas trip. Tidak dapat menyimpan.'
+            });
+        }
+
         await trip.update(req.body);
         res.json({ success: true, data: trip });
     } catch (error) {

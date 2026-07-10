@@ -9,24 +9,44 @@ const Trip = {
     currentEditId: null,
     deleteTargetId: null,
     isLoading: false,
+    loadError: null, // Track if last load failed
 
     DEFAULT_TRIPS: [
-        {id:1,nama:'Raja Ampat Snorkeling',tanggal:'2026-06-20',lokasi:'Raja Ampat, Papua',kuota:25,peserta:22,pendapatan:22000000,biaya:{transport:7000000,akomodasi:5000000,konsumsi:3000000,guide:2000000,lainnya:800000},status:'tersedia'},
-        {id:2,nama:'Labuan Bajo Komodo',tanggal:'2026-06-25',lokasi:'Labuan Bajo, NTT',kuota:30,peserta:30,pendapatan:36000000,biaya:{transport:10000000,akomodasi:9000000,konsumsi:5000000,guide:3500000,lainnya:1700000},status:'penuh'},
-        {id:3,nama:'Bromo Sunrise Trek',tanggal:'2026-06-28',lokasi:'Probolinggo, Jawa Timur',kuota:20,peserta:15,pendapatan:15000000,biaya:{transport:4000000,akomodasi:3500000,konsumsi:2500000,guide:2000000,lainnya:900000},status:'tersedia'},
-        {id:4,nama:'Wakatobi Diving',tanggal:'2026-07-05',lokasi:'Wakatobi, Sulawesi Tenggara',kuota:20,peserta:8,pendapatan:9600000,biaya:{transport:3500000,akomodasi:2800000,konsumsi:1800000,guide:1500000,lainnya:800000},status:'tersedia'},
-        {id:5,nama:'Lombok Sasak Culture',tanggal:'2026-07-02',lokasi:'Lombok, NTB',kuota:18,peserta:18,pendapatan:18000000,biaya:{transport:5000000,akomodasi:4000000,konsumsi:2500000,guide:2000000,lainnya:1000000},status:'selesai'},
-        {id:6,nama:'Bunaken Dive Expedition',tanggal:'2026-07-10',lokasi:'Bunaken, Sulawesi Utara',kuota:15,peserta:5,pendapatan:7500000,biaya:{transport:2000000,akomodasi:1800000,konsumsi:1200000,guide:800000,lainnya:400000},status:'tersedia'},
-        {id:7,nama:'Tana Toraja Heritage',tanggal:'2026-07-15',lokasi:'Tana Toraja, Sulawesi Selatan',kuota:20,peserta:12,pendapatan:16000000,biaya:{transport:4500000,akomodasi:4000000,konsumsi:2200000,guide:1700000,lainnya:800000},status:'tersedia'},
-        {id:8,nama:'Derawan Island Hopping',tanggal:'2026-07-20',lokasi:'Derawan, Kalimantan Timur',kuota:16,peserta:14,pendapatan:19200000,biaya:{transport:5500000,akomodasi:4500000,konsumsi:2500000,guide:1500000,lainnya:800000},status:'hampir_penuh'},
+        {id:1,nama:'Raja Ampat Snorkeling',tanggal:'2026-06-20',lokasi:'Raja Ampat, Papua',kuota:25,peserta:22,pendapatan:27500000,biaya:{transport:8000000,akomodasi:6000000,konsumsi:3500000,guide:2500000,lainnya:1000000},status:'tersedia'},
+        {id:2,nama:'Labuan Bajo Komodo',tanggal:'2026-06-25',lokasi:'Labuan Bajo, NTT',kuota:30,peserta:28,pendapatan:42000000,biaya:{transport:12000000,akomodasi:10000000,konsumsi:6000000,guide:4000000,lainnya:2000000},status:'tersedia'},
+        {id:3,nama:'Bromo Sunrise Trek',tanggal:'2026-06-28',lokasi:'Probolinggo, Jawa Timur',kuota:20,peserta:18,pendapatan:18000000,biaya:{transport:4000000,akomodasi:3500000,konsumsi:2500000,guide:2000000,lainnya:900000},status:'tersedia'},
+        {id:4,nama:'Wakatobi Diving',tanggal:'2026-07-05',lokasi:'Wakatobi, Sulawesi Tenggara',kuota:20,peserta:15,pendapatan:18000000,biaya:{transport:4000000,akomodasi:3500000,konsumsi:2500000,guide:2000000,lainnya:1200000},status:'tersedia'},
+        {id:5,nama:'Lombok Sasak Culture',tanggal:'2026-07-02',lokasi:'Lombok, NTB',kuota:18,peserta:16,pendapatan:19200000,biaya:{transport:5000000,akomodasi:4000000,konsumsi:2500000,guide:2000000,lainnya:1000000},status:'selesai'},
+        {id:6,nama:'Bunaken Dive Expedition',tanggal:'2026-07-10',lokasi:'Bunaken, Sulawesi Utara',kuota:15,peserta:12,pendapatan:14400000,biaya:{transport:3000000,akomodasi:2800000,konsumsi:1800000,guide:1500000,lainnya:800000},status:'tersedia'},
+        {id:7,nama:'Tana Toraja Heritage',tanggal:'2026-07-15',lokasi:'Tana Toraja, Sulawesi Selatan',kuota:20,peserta:17,pendapatan:20400000,biaya:{transport:5000000,akomodasi:4000000,konsumsi:2500000,guide:2000000,lainnya:1100000},status:'tersedia'},
+        {id:8,nama:'Derawan Island Hopping',tanggal:'2026-07-20',lokasi:'Derawan, Kalimantan Timur',kuota:16,peserta:14,pendapatan:19600000,biaya:{transport:5500000,akomodasi:4500000,konsumsi:2500000,guide:1500000,lainnya:800000},status:'hampir_penuh'},
     ],
 
     async init() {
-        // Always try API first, fallback to localStorage
+        // Load data
         await this.loadFromAPI();
         await this.loadNotifications();
         this.checkPastTrips();
         this.bindEvents();
+        this.updateArchiveCount();
+        // Start checking for pending actions (24 hr reminder)
+        this.startPendingChecker();
+    },
+
+    // Update archive count badge in header
+    updateArchiveCount() {
+        const archivedTrips = this.trips.filter(t => t.status === 'selesai').length;
+        const badge = document.getElementById('archiveCount');
+        const countNum = document.getElementById('archiveCountNum');
+
+        if (badge && countNum) {
+            if (archivedTrips > 0) {
+                badge.style.display = 'inline-flex';
+                countNum.textContent = archivedTrips;
+            } else {
+                badge.style.display = 'none';
+            }
+        }
     },
 
     async loadFromAPI() {
@@ -46,12 +66,16 @@ const Trip = {
                     status: t.status
                 }));
                 this.saveLocal();
+                this.loadError = null;
             } else {
+                // API returned empty, use localStorage or default
                 this.loadFromLocalStorage();
             }
         } catch (error) {
-            console.log('API failed, trying localStorage:', error);
+            console.log('API failed, using localStorage/default:', error.message);
+            // API failed, use localStorage or default
             this.loadFromLocalStorage();
+            this.loadError = error;
         }
         this.isLoading = false;
     },
@@ -61,13 +85,39 @@ const Trip = {
         if (stored) {
             try {
                 const parsed = JSON.parse(stored);
-                if (parsed.length > 0) {
+                if (parsed && parsed.length > 0) {
                     this.trips = parsed;
                     return;
                 }
-            } catch {}
+            } catch (e) {
+                console.log('Failed to parse localStorage');
+            }
         }
+        // Use default data
         this.trips = [...this.DEFAULT_TRIPS];
+        this.saveLocal();
+    },
+
+    async retryLoad() {
+        try {
+            this.loadError = null;
+            await this.loadFromAPI();
+            this.updateArchiveCount();
+
+            // Re-render current page
+            if (typeof App !== 'undefined' && App.currentPage) {
+                App.navigateTo(App.currentPage);
+            } else {
+                // Force dashboard render
+                if (typeof Dashboard !== 'undefined') Dashboard.render();
+                if (typeof Laporan !== 'undefined') Laporan.init();
+            }
+
+            Toast.show('Data berhasil dimuat ulang!', 'success');
+        } catch (error) {
+            this.loadError = error;
+            Toast.show('Gagal memuat data. Periksa koneksi Anda.', 'error');
+        }
     },
 
     async loadNotifications() {
@@ -81,9 +131,12 @@ const Trip = {
                     title: n.title,
                     desc: n.description,
                     time: this.formatNotifTime(n.createdAt),
+                    createdAt: n.createdAt,
                     read: n.is_read,
-                    tripId: n.trip_id
+                    tripId: n.trip_id,
+                    isPending: false // Will be set by checkPendingActions
                 }));
+                this.checkPendingActions();
             } else {
                 this.loadNotifsFromLocalStorage();
             }
@@ -91,6 +144,75 @@ const Trip = {
             console.log('Failed to load notifications from API:', error);
             this.loadNotifsFromLocalStorage();
         }
+    },
+
+    // Check for pending actions (notifikasi > 24 jam belum dibaca)
+    checkPendingActions() {
+        if (!this.notifs || this.notifs.length === 0) return;
+
+        const now = new Date();
+        const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000; // 24 hours in ms
+
+        let pendingCount = 0;
+
+        this.notifs.forEach(n => {
+            if (n.read) {
+                n.isPending = false;
+                return;
+            }
+
+            // Check if notification is older than 24 hours
+            const createdAt = new Date(n.createdAt);
+            const age = now - createdAt;
+
+            if (age >= TWENTY_FOUR_HOURS) {
+                n.isPending = true;
+                pendingCount++;
+            } else {
+                n.isPending = false;
+            }
+        });
+
+        // Update badge with pending count
+        this.updatePendingBadge(pendingCount);
+    },
+
+    // Update pending action badge
+    updatePendingBadge(count) {
+        const sidebarBadge = document.getElementById('notifBadge');
+        if (sidebarBadge) {
+            const totalUnread = this.notifs.filter(n => !n.read).length;
+            if (count > 0) {
+                sidebarBadge.textContent = totalUnread;
+                sidebarBadge.style.background = 'var(--orange)';
+                sidebarBadge.title = count + ' notifikasi Pending Action';
+            } else {
+                sidebarBadge.textContent = totalUnread;
+                sidebarBadge.style.background = '';
+                sidebarBadge.title = '';
+            }
+        }
+    },
+
+    // Get all pending action notifications
+    getPendingActions() {
+        return this.notifs.filter(n => n.isPending);
+    },
+
+    // Check for pending actions periodically (every minute)
+    startPendingChecker: function() {
+        var self = this;
+        // Check immediately
+        self.checkPendingActions();
+
+        // Then check every minute
+        setInterval(function() {
+            self.checkPendingActions();
+            // Re-render notifications page if visible
+            if (typeof Notifikasi !== 'undefined') {
+                Notifikasi.render();
+            }
+        }, 60000); // 1 minute
     },
 
     loadNotifsFromLocalStorage() {
@@ -399,27 +521,189 @@ const Trip = {
 
     filter() {
         const search = (document.getElementById('searchTrip')?.value || '').toLowerCase();
-        const status = document.getElementById('filterStatus')?.value || '';
+        const status = document.getElementById('filterStatus')?.value || 'aktif';
         const lokasi = document.getElementById('filterLokasi')?.value || '';
         const filtered = this.trips.filter(t => {
             const matchSearch = t.nama.toLowerCase().includes(search) || t.lokasi.toLowerCase().includes(search);
-            const matchStatus = !status || t.status === status;
             const matchLokasi = !lokasi || t.lokasi.includes(lokasi);
+
+            // Handle "aktif" - show all non-completed trips
+            if (status === 'aktif') {
+                return matchSearch && matchLokasi && t.status !== 'selesai';
+            }
+            // Handle "arsip" - show only completed trips
+            if (status === 'arsip') {
+                return matchSearch && matchLokasi && t.status === 'selesai';
+            }
+            // Handle specific status filters
+            const matchStatus = t.status === status;
             return matchSearch && matchStatus && matchLokasi;
         });
         this.renderTable(filtered);
+
+        // Update page title based on filter
+        this.updatePageTitle(status);
+    },
+
+    // Update page title/breadcrumb based on selected filter
+    updatePageTitle(status) {
+        const breadcrumb = document.querySelector('#page-manajemen .page-breadcrumb');
+        if (!breadcrumb) return;
+
+        const titles = {
+            'aktif': 'Kelola semua jadwal dan data trip',
+            'tersedia': 'Trip yang masih tersedia',
+            'hampir_penuh': 'Trip hampir penuh',
+            'penuh': 'Trip yang sudah penuh',
+            'arsip': 'Trip yang sudah selesai'
+        };
+        breadcrumb.textContent = titles[status] || titles['aktif'];
+    },
+
+    // Open detail laporan modal for a trip
+    openDetail(tripId) {
+        const trip = this.trips.find(t => t.id === tripId);
+        if (!trip) {
+            Toast.show('Trip tidak ditemukan', 'error');
+            return;
+        }
+
+        const biaya = trip.biaya || {};
+        const totalBiaya = Utils.calcTotalBiaya(trip);
+        const profit = trip.pendapatan - totalBiaya;
+        const margin = trip.pendapatan > 0 ? (profit / trip.pendapatan * 100).toFixed(1) : 0;
+        const isLoss = profit < 0;
+        const kapasitasPercent = trip.kuota > 0 ? (trip.peserta / trip.kuota * 100).toFixed(0) : 0;
+
+        // Update title
+        document.getElementById('detailTitle').textContent = 'Detail Laporan: ' + trip.nama;
+
+        // Render detail content
+        const detailBody = document.getElementById('detailBody');
+        detailBody.innerHTML = `
+            <!-- Header -->
+            <div class="detail-header">
+                <div class="detail-trip-name">${trip.nama}</div>
+                <div class="detail-meta">
+                    <span><i class="ti ti-calendar"></i> ${Utils.formatDate(trip.tanggal)}</span>
+                    <span><i class="ti ti-map-pin"></i> ${trip.lokasi}</span>
+                    <span><i class="ti ti-users"></i> ${trip.peserta}/${trip.kuota} peserta (${kapasitasPercent}%)</span>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="detail-stats">
+                <div class="detail-stat-card">
+                    <div class="detail-stat-label">Total Pemasukan</div>
+                    <div class="detail-stat-value pos">${Utils.formatRupiah(trip.pendapatan)}</div>
+                </div>
+                <div class="detail-stat-card">
+                    <div class="detail-stat-label">Total Biaya</div>
+                    <div class="detail-stat-value neg">${Utils.formatRupiah(totalBiaya)}</div>
+                </div>
+                <div class="detail-stat-card">
+                    <div class="detail-stat-label">Profit/Loss</div>
+                    <div class="detail-stat-value ${isLoss ? 'neg' : 'pos'}">${Utils.formatRupiah(profit)}</div>
+                </div>
+            </div>
+
+            <!-- Rincian Biaya -->
+            <div class="detail-section-title"><i class="ti ti-wallet"></i> Rincian Biaya Operasional</div>
+            <table class="detail-cost-table">
+                <thead>
+                    <tr>
+                        <th>Jenis Biaya</th>
+                        <th style="text-align:right">Nominal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Transportasi</td>
+                        <td>${Utils.formatRupiah(biaya.transport || 0)}</td>
+                    </tr>
+                    <tr>
+                        <td>Akomodasi</td>
+                        <td>${Utils.formatRupiah(biaya.akomodasi || 0)}</td>
+                    </tr>
+                    <tr>
+                        <td>Konsumsi</td>
+                        <td>${Utils.formatRupiah(biaya.konsumsi || 0)}</td>
+                    </tr>
+                    <tr>
+                        <td>Guide</td>
+                        <td>${Utils.formatRupiah(biaya.guide || 0)}</td>
+                    </tr>
+                    <tr>
+                        <td>Lainnya</td>
+                        <td>${Utils.formatRupiah(biaya.lainnya || 0)}</td>
+                    </tr>
+                    <tr class="detail-total-row">
+                        <td>Total Biaya</td>
+                        <td>${Utils.formatRupiah(totalBiaya)}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Summary -->
+            <div class="detail-summary">
+                <div class="detail-summary-row">
+                    <span>Total Pendapatan</span>
+                    <span>${Utils.formatRupiah(trip.pendapatan)}</span>
+                </div>
+                <div class="detail-summary-row">
+                    <span>Total Biaya Operasional</span>
+                    <span style="color:var(--red)">-${Utils.formatRupiah(totalBiaya)}</span>
+                </div>
+                <div class="detail-summary-row ${isLoss ? 'profit-neg' : 'profit-pos'}">
+                    <span>Profit/Loss</span>
+                    <span>
+                        ${isLoss ? '<i class="ti ti-alert-triangle" style="margin-right:6px;"></i>' : '<i class="ti ti-check" style="margin-right:6px;"></i>'}
+                        ${Utils.formatRupiah(profit)} (${margin}%)
+                    </span>
+                </div>
+            </div>
+
+            ${isLoss ? `
+            <div class="detail-warning">
+                <i class="ti ti-alert-triangle"></i>
+                Trip ini mengalami kerugian. Segera evaluasi biaya operasional atau pertimbangkan penyesuaian harga.
+            </div>
+            ` : ''}
+        `;
+
+        // Set up export button
+        const exportBtn = document.getElementById('detailExportBtn');
+        exportBtn.onclick = () => Export.exportTripPDF(trip);
+
+        // Open modal
+        Modal.open('modalDetail');
     },
 
     renderTable(data) {
         const tbody = document.getElementById('tripTableBody');
         const emptyEl = document.getElementById('emptyTrip');
-        if (!data.length) { if (tbody) tbody.innerHTML = ''; if (emptyEl) emptyEl.style.display = 'block'; return; }
+        const errorEl = document.getElementById('manajemenTableError');
+        const containerEl = document.getElementById('manajemenTableContainer');
+
+        // Show error state if load failed and no data
+        if (this.loadError && (!this.trips || this.trips.length === 0)) {
+            if (errorEl) errorEl.style.display = 'block';
+            if (containerEl) containerEl.style.display = 'none';
+            if (emptyEl) emptyEl.style.display = 'none';
+            return;
+        }
+
+        // Hide error state
+        if (errorEl) errorEl.style.display = 'none';
+        if (containerEl) containerEl.style.display = 'block';
+
+        if (!data || !data.length) { if (tbody) tbody.innerHTML = ''; if (emptyEl) emptyEl.style.display = 'block'; return; }
         if (emptyEl) emptyEl.style.display = 'none';
         if (!tbody) return;
         tbody.innerHTML = data.map((t, i) => {
             const fillPercent = t.peserta / t.kuota * 100;
             const fillColor = fillPercent > 90 ? 'var(--red)' : fillPercent > 70 ? 'var(--orange)' : 'var(--teal)';
-            return '<tr><td>' + (i + 1) + '</td><td class="td-bold">' + t.nama + '</td><td>' + Utils.formatDate(t.tanggal) + '</td><td>' + t.lokasi + '</td><td>' + t.kuota + '</td><td>' + t.peserta + '</td><td><div class="progress-wrap"><div class="progress-bar-bg"><div class="progress-bar" style="width:' + fillPercent + '%;background:' + fillColor + '"></div></div></div></td><td>' + Utils.getStatusBadge(t.status) + '</td><td style="text-align:center"><button class="btn btn-sm" onclick="Trip.openModal(\'edit\', Trip.trips.find(x=>x.id===' + t.id + '))"><i class="ti ti-edit"></i></button> <button class="btn btn-sm btn-danger" onclick="Trip.openDeleteModal(' + t.id + ')"><i class="ti ti-trash"></i></button></td></tr>';
+            return '<tr><td>' + (i + 1) + '</td><td class="td-bold" style="cursor:pointer;color:var(--blue-mid);" onclick="Trip.openDetail(' + t.id + ')">' + t.nama + ' <i class="ti ti-file-search" style="font-size:12px;opacity:0.6;" title="Lihat Detail Laporan"></i></td><td>' + Utils.formatDate(t.tanggal) + '</td><td>' + t.lokasi + '</td><td>' + t.kuota + '</td><td>' + t.peserta + '</td><td><div class="progress-wrap"><div class="progress-bar-bg"><div class="progress-bar" style="width:' + fillPercent + '%;background:' + fillColor + '"></div></div></div></td><td>' + Utils.getStatusBadge(t.status) + '</td><td style="text-align:center"><button class="btn btn-sm" onclick="Trip.openDetail(' + t.id + ')" title="Detail"><i class="ti ti-file-search"></i></button><button class="btn btn-sm" onclick="Trip.openModal(\'edit\', Trip.trips.find(x=>x.id===' + t.id + '))" title="Edit"><i class="ti ti-edit"></i></button> <button class="btn btn-sm btn-danger" onclick="Trip.openDeleteModal(' + t.id + ')" title="Hapus"><i class="ti ti-trash"></i></button></td></tr>';
         }).join('');
     }
 };

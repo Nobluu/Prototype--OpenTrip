@@ -8,7 +8,7 @@ const App = {
 
     bindEvents() {
         // Login form
-        document.getElementById('loginForm')?.addEventListener('submit', (e) => {
+        document.getElementById('loginForm')?.addEventListener('submit', function(e) {
             e.preventDefault();
             const email = document.getElementById('loginEmail').value.trim();
             const pw = document.getElementById('loginPw').value;
@@ -16,22 +16,22 @@ const App = {
         });
 
         // Navigation
-        document.querySelectorAll('.nav-item[data-page]').forEach(link => {
-            link.addEventListener('click', (e) => {
+        document.querySelectorAll('.nav-item[data-page]').forEach(function(link) {
+            link.addEventListener('click', function(e) {
                 e.preventDefault();
-                this.navigateTo(link.dataset.page);
+                App.navigateTo(link.dataset.page);
             });
         });
     },
 
     navigateTo(page) {
         // Update active nav
-        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-        document.querySelector(`.nav-item[data-page="${page}"]`)?.classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+        document.querySelector('.nav-item[data-page="' + page + '"]')?.classList.add('active');
 
         // Show page
-        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-        document.getElementById(`page-${page}`)?.classList.add('active');
+        document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+        document.getElementById('page-' + page)?.classList.add('active');
 
         // Render page content
         if (page === 'dashboard') Dashboard.render();
@@ -43,7 +43,7 @@ const App = {
 };
 
 /**
- * Analisis Module
+ * Analisis Module - Real Data
  */
 const Analisis = {
     charts: {},
@@ -56,37 +56,95 @@ const Analisis = {
     renderTrenPeserta() {
         const ctx = document.getElementById('chartTrenPeserta');
         if (!ctx) return;
-        if (this.charts.tren) this.charts.tren.destroy();
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'];
-        const trenData = [120, 145, 132, 178, 165, 180];
+
+        if (this.charts.tren) {
+            this.charts.tren.destroy();
+        }
+
+        const trips = Trip.trips || [];
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        // Calculate peserta per bulan
+        const trenData = [];
+        for (var i = 0; i < months.length; i++) {
+            var count = 0;
+            for (var j = 0; j < trips.length; j++) {
+                if (new Date(trips[j].tanggal).getMonth() === i) {
+                    count += parseInt(trips[j].peserta) || 0;
+                }
+            }
+            trenData.push(count);
+        }
+
         this.charts.tren = new Chart(ctx, {
             type: 'line',
             data: {
                 labels: months,
-                datasets: [{ label: 'Peserta', data: trenData, borderColor: '#185FA5', backgroundColor: 'rgba(24,95,165,0.1)', fill: true, tension: 0.4 }]
+                datasets: [{
+                    label: 'Peserta',
+                    data: trenData,
+                    borderColor: '#185FA5',
+                    backgroundColor: 'rgba(24,95,165,0.1)',
+                    fill: true,
+                    tension: 0.4
+                }]
             },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: false } } }
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } }
+            }
         });
     },
 
     renderPerfTerbaik() {
         const ctx = document.getElementById('chartPerfTerbaik');
         if (!ctx) return;
-        if (this.charts.perf) this.charts.perf.destroy();
-        const topTrips = [...Trip.trips].sort((a, b) => Utils.calcProfit(b) - Utils.calcProfit(a)).slice(0, 5);
+
+        if (this.charts.perf) {
+            this.charts.perf.destroy();
+        }
+
+        const trips = Trip.trips || [];
+
+        // Sort by profit
+        var sortedTrips = trips.slice().sort(function(a, b) {
+            return Utils.calcProfit(b) - Utils.calcProfit(a);
+        }).slice(0, 5);
+
+        var labels = [];
+        var data = [];
+        var colors = [];
+
+        for (var i = 0; i < sortedTrips.length; i++) {
+            labels.push(sortedTrips[i].nama);
+            var profit = Utils.calcProfit(sortedTrips[i]) / 1000000;
+            data.push(profit);
+            colors.push(profit >= 0 ? '#1D9E75' : '#E24B4A');
+        }
+
         this.charts.perf = new Chart(ctx, {
             type: 'bar',
             data: {
-                labels: topTrips.map(t => t.nama.split(' ')[0]),
-                datasets: [{ label: 'Profit (jt)', data: topTrips.map(t => Utils.calcProfit(t) / 1000000), backgroundColor: '#1D9E75' }]
+                labels: labels,
+                datasets: [{
+                    label: 'Profit (jt)',
+                    data: data,
+                    backgroundColor: colors
+                }]
             },
-            options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } }
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: { legend: { display: false } }
+            }
         });
     }
 };
 
 // Initialize on DOM ready
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', function() {
     App.init();
     // Check login on index page
     if (document.getElementById('login-page')) {

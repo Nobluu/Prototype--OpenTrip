@@ -139,6 +139,23 @@
   </div>
 </div>
 
+<!-- ========== MODAL DETAIL LAPORAN ========== -->
+<div class="modal-overlay" id="modalDetail">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <div class="modal-title" id="detailTitle">Detail Laporan Trip</div>
+      <button class="modal-close" onclick="Modal.close('modalDetail')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body" id="detailBody">
+      <!-- Content will be injected by JavaScript -->
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="Modal.close('modalDetail')">Tutup</button>
+      <button class="btn btn-primary" id="detailExportBtn"><i class="ti ti-file-type-pdf"></i> Export PDF</button>
+    </div>
+  </div>
+</div>
+
 <!-- ========== MAIN APP ========== -->
 <div id="main-app" class="app-wrapper">
 
@@ -220,7 +237,7 @@
         <!-- Stats -->
         <div class="stats-grid" id="statsGrid"></div>
 
-        <!-- Charts Row -->
+        <!-- Charts Row 1 -->
         <div class="charts-row">
           <div class="card">
             <div class="card-head">
@@ -238,10 +255,28 @@
           </div>
           <div class="card">
             <div class="card-head">
+              <div class="card-title">Tren Profit Bulanan</div>
+              <div class="card-subtitle">Per bulan (juta Rp)</div>
+            </div>
+            <div class="card-body"><canvas id="chartTrenProfit"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2 -->
+        <div class="charts-row">
+          <div class="card">
+            <div class="card-head">
               <div class="card-title">Destinasi Terpopuler</div>
               <div class="card-subtitle">Berdasarkan jumlah peserta</div>
             </div>
             <div class="card-body" id="destBars"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">Distribusi Pendapatan</div>
+              <div class="card-subtitle">Top trip berdasarkan pendapatan</div>
+            </div>
+            <div class="card-body"><canvas id="chartDistribusi"></canvas></div>
           </div>
         </div>
 
@@ -252,9 +287,22 @@
               <div class="card-title">Trip Terbaru</div>
               <div class="card-subtitle">Data trip aktif dan mendatang</div>
             </div>
-            <button class="btn btn-sm" onclick="App.navigateTo('manajemen')">Lihat Semua ></button>
+            <div class="card-actions">
+              <button class="btn btn-sm" onclick="Trip.retryLoad()" title="Muat ulang">
+                <i class="ti ti-refresh"></i>
+              </button>
+              <button class="btn btn-sm" onclick="App.navigateTo('manajemen')">Lihat Semua ></button>
+            </div>
           </div>
-          <div class="table-responsive">
+          <div id="dashTableError" class="error-state" style="display:none;padding:40px 20px;">
+            <i class="ti ti-wifi-off"></i>
+            <div class="error-title">Gagal memuat data trip</div>
+            <div class="error-desc">Periksa koneksi internet Anda.</div>
+            <button class="btn-retry" onclick="Trip.retryLoad()">
+              <i class="ti ti-refresh"></i> Coba Lagi
+            </button>
+          </div>
+          <div class="table-responsive" id="dashTableContainer">
             <table>
               <thead>
                 <tr><th>Nama Trip</th><th>Tanggal</th><th>Lokasi</th><th>Peserta/Kuota</th><th>Profit/Loss</th><th>Status</th></tr>
@@ -280,6 +328,10 @@
           <div class="page-breadcrumb">Kelola semua jadwal dan data trip</div>
         </div>
         <div class="topbar-actions">
+          <span class="archive-badge" id="archiveCount" style="display:none;background:var(--gray-light);color:var(--gray-dark);padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600;margin-right:8px;">
+            <i class="ti ti-archive" style="font-size:12px;"></i> <span id="archiveCountNum">0</span> di Arsip
+          </span>
+          <button class="btn btn-sm" onclick="Trip.retryLoad()" title="Muat ulang"><i class="ti ti-refresh"></i></button>
           <button class="btn btn-primary btn-sm" onclick="Trip.openModal('add')"><i class="ti ti-plus"></i> Tambah Trip</button>
         </div>
       </header>
@@ -292,18 +344,26 @@
               <input type="text" id="searchTrip" placeholder="Cari nama trip atau lokasi..." oninput="Trip.filter()">
             </div>
             <select class="form-input" id="filterStatus" onchange="Trip.filter()" style="width:160px">
-              <option value="">Semua Status</option>
+              <option value="aktif">Trip Aktif</option>
               <option value="tersedia">Tersedia</option>
               <option value="hampir_penuh">Hampir Penuh</option>
               <option value="penuh">Penuh</option>
-              <option value="selesai">Selesai</option>
+              <option value="arsip">📁 Arsip</option>
             </select>
             <select class="form-input" id="filterLokasi" onchange="Trip.filter()" style="width:160px">
               <option value="">Semua Lokasi</option>
             </select>
           </div>
 
-          <div class="table-responsive">
+          <div id="manajemenTableError" class="error-state" style="display:none;padding:40px 20px;">
+            <i class="ti ti-wifi-off"></i>
+            <div class="error-title">Gagal memuat data trip</div>
+            <div class="error-desc">Periksa koneksi internet Anda.</div>
+            <button class="btn-retry" onclick="Trip.retryLoad()">
+              <i class="ti ti-refresh"></i> Coba Lagi
+            </button>
+          </div>
+          <div class="table-responsive" id="manajemenTableContainer">
             <table>
               <thead><tr><th>#</th><th>Nama Trip</th><th>Tanggal</th><th>Lokasi</th><th>Kuota</th><th>Peserta</th><th>Kapasitas</th><th>Status</th><th style="text-align:center">Aksi</th></tr></thead>
               <tbody id="tripTableBody"></tbody>
@@ -326,8 +386,7 @@
           <div class="page-breadcrumb">Ringkasan keuangan seluruh trip</div>
         </div>
         <div class="topbar-actions">
-          <button class="btn btn-sm" onclick="Export.pdf()"><i class="ti ti-file-type-pdf"></i> Export PDF</button>
-          <button class="btn btn-sm" onclick="Export.csv()"><i class="ti ti-file-type-csv"></i> Export CSV</button>
+          <span class="text-muted" style="font-size:12px;"><i class="ti ti-info-circle"></i> Klik baris untuk lihat detail & export PDF per trip</span>
         </div>
       </header>
 
@@ -409,18 +468,18 @@
         <div class="insight-grid">
           <div class="insight-card insight-teal">
             <div class="insight-label"><i class="ti ti-bulb"></i> Rekomendasi Trip</div>
-            <div class="insight-title">Raja Ampat - Trip Lanjutan</div>
-            <div class="insight-desc">Demand sangat tinggi - 88% kapasitas terisi. Jadwalkan trip lanjutan Agustus 2026 untuk memenuhi antrian peserta.</div>
+            <div class="insight-title">Raja Ampat Snorkeling</div>
+            <div class="insight-desc" id="insightRekomendasi">Demand tinggi - kapasitas terisi tinggi. Jadwalkan trip lanjutan.</div>
           </div>
           <div class="insight-card insight-blue">
             <div class="insight-label"><i class="ti ti-flame"></i> Destinasi Trending</div>
-            <div class="insight-title">Flores & Labuan Bajo</div>
-            <div class="insight-desc">Pencarian naik 43% MoM. Pertimbangkan paket 5D4N baru dengan harga kompetitif Rp 2.5-3.5 juta/pax.</div>
+            <div class="insight-title">Labuan Bajo Komodo</div>
+            <div class="insight-desc">Trip paling populer dengan profit terbaik.</div>
           </div>
           <div class="insight-card insight-red">
             <div class="insight-label"><i class="ti ti-alert-triangle"></i> Performa Rendah</div>
-            <div class="insight-title">Wakatobi Diving</div>
-            <div class="insight-desc">Hanya 8/20 peserta (40%). Lakukan promosi diskon early bird atau pertimbangkan jadwal ulang ke peak season Juli-Agustus.</div>
+            <div class="insight-title">Cek Semua Trip</div>
+            <div class="insight-desc">Pastikan semua trip memiliki kapasitas peserta yang memadai.</div>
           </div>
         </div>
       </div>
