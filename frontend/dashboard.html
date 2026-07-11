@@ -169,50 +169,15 @@
       </div>
     </div>
 
-    <nav class="sidebar-nav">
-      <div class="nav-section">
-        <div class="nav-section-label">Utama</div>
-        <a href="#" class="nav-item active" data-page="dashboard">
-          <i class="ti ti-layout-dashboard"></i> Dashboard
-        </a>
-        <a href="#" class="nav-item" data-page="manajemen">
-          <i class="ti ti-route"></i> Manajemen Trip
-        </a>
-      </div>
-
-      <div class="nav-section">
-        <div class="nav-section-label">Keuangan</div>
-        <a href="#" class="nav-item" data-page="laporan">
-          <i class="ti ti-report-money"></i> Laporan Keuangan
-        </a>
-      </div>
-
-      <div class="nav-section">
-        <div class="nav-section-label">Analitik</div>
-        <a href="#" class="nav-item" data-page="analisis">
-          <i class="ti ti-chart-dots"></i> Analisis Permintaan
-        </a>
-        <a href="#" class="nav-item" data-page="notifikasi">
-          <i class="ti ti-bell"></i> Notifikasi <span class="nav-badge" id="notifBadge">3</span>
-        </a>
-      </div>
-
-      <div class="nav-section">
-        <div class="nav-section-label">Akun</div>
-        <a href="#" class="nav-item" data-page="pengaturan">
-          <i class="ti ti-settings"></i> Pengaturan
-        </a>
-        <a href="#" class="nav-item text-danger" onclick="Auth.logout()">
-          <i class="ti ti-logout"></i> Logout
-        </a>
-      </div>
+    <nav class="sidebar-nav" id="sidebarNav">
+      <!-- Menu di-generate oleh JavaScript berdasarkan role -->
     </nav>
 
     <div class="sidebar-user">
-      <div class="avatar">K5</div>
+      <div class="avatar" id="userAvatar">M</div>
       <div>
-        <div class="u-name">Kelompok 5</div>
-        <div class="u-role">Manajer Trip</div>
+        <div class="u-name" id="userName">Loading...</div>
+        <div class="u-role" id="userRoleBadge">...</div>
       </div>
     </div>
   </aside>

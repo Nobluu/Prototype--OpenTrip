@@ -41,22 +41,30 @@
 
     <form class="login-form" id="loginForm">
       <h1>Selamat Datang</h1>
-      <div class="welcome">Masuk untuk mengelola trip dan laporan keuangan.</div>
+      <div class="welcome">Pilih role dan masuk untuk mengelola trip.</div>
 
       <div class="alert alert-error" id="loginErr">
         <i class="ti ti-alert-circle"></i> Email atau password salah. Silakan coba lagi.
       </div>
 
       <div class="form-group">
+        <label class="form-label">Role</label>
+        <select class="form-input" id="loginRole" onchange="Auth.switchRole(this.value)">
+          <option value="manager">Manager</option>
+          <option value="admin">Admin Operasional</option>
+        </select>
+      </div>
+
+      <div class="form-group">
         <label class="form-label">Email</label>
-        <input type="email" class="form-input" id="loginEmail" placeholder="manager@opentrip.id" value="manager@opentrip.id" required>
+        <input type="email" class="form-input" id="loginEmail" placeholder="manager@opentrip.id" required>
       </div>
 
       <div class="form-group">
         <label class="form-label">Password</label>
         <div class="pw-wrap">
-          <input type="password" class="form-input" id="loginPw" placeholder="........" value="kelompok5" required>
-          <button type="button" class="pw-toggle" onclick="App.togglePassword()">
+          <input type="password" class="form-input" id="loginPw" placeholder="........" required>
+          <button type="button" class="pw-toggle" onclick="Auth.togglePassword()">
             <i class="ti ti-eye" id="pwIcon"></i>
           </button>
         </div>
@@ -73,8 +81,9 @@
         <span id="loginBtnText"><i class="ti ti-login"></i> Masuk</span>
       </button>
 
-      <div class="demo-hint">
-        Demo: <strong>manager@opentrip.id</strong> / <strong>kelompok5</strong>
+      <div class="demo-hint" id="demoHint">
+        <strong>Manager:</strong> manager@opentrip.id / kelompok5<br>
+        <strong>Admin:</strong> admin@opentrip.id / kelompok5
       </div>
     </form>
   </div>
