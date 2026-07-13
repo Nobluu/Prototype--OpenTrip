@@ -20,7 +20,6 @@ router.get('/', async (req, res) => {
             order: [['created_at', 'DESC']]
         });
 
-        // Get trip info
         const tripIds = [...new Set(notifications.filter(n => n.trip_id).map(n => n.trip_id))];
         const trips = tripIds.length ? await Trip.findAll({ where: { id: tripIds } }) : [];
         const tripMap = {};
@@ -40,45 +39,20 @@ router.get('/', async (req, res) => {
 // Get unread notifications count
 router.get('/unread/count', async (req, res) => {
     try {
-        const { user_id } = req.query;
-        const where = { is_read: false };
-
-        if (user_id) where.user_id = user_id;
-
-        const count = await Notification.count({ where });
+        const count = await Notification.count({ where: { is_read: false } });
         res.json({ success: true, data: { count } });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }
 });
 
-// Create notification (with duplicate check)
+// Create notification
 router.post('/', async (req, res) => {
     try {
         const { user_id, trip_id, type, icon, title, description, action_required } = req.body;
 
         if (!title) {
             return res.status(400).json({ success: false, message: 'Title harus diisi' });
-        }
-
-        // Check for duplicate notification for this trip (same title)
-        if (trip_id && title) {
-            const existing = await Notification.findOne({
-                where: {
-                    trip_id: trip_id,
-                    title: title
-                }
-            });
-
-            if (existing) {
-                // Already exists, return existing notification
-                return res.status(200).json({
-                    success: true,
-                    message: 'Notifikasi sudah ada',
-                    data: existing,
-                    duplicate: true
-                });
-            }
         }
 
         const notification = await Notification.create({
@@ -92,25 +66,6 @@ router.post('/', async (req, res) => {
         });
 
         res.status(201).json({ success: true, message: 'Notifikasi berhasil dibuat', data: notification });
-    } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
-    }
-});
-
-// Check if notification exists
-router.get('/check', async (req, res) => {
-    try {
-        const { trip_id, title } = req.query;
-
-        if (!trip_id || !title) {
-            return res.status(400).json({ success: false, message: 'trip_id dan title diperlukan' });
-        }
-
-        const existing = await Notification.findOne({
-            where: { trip_id, title }
-        });
-
-        res.json({ success: true, exists: !!existing, data: existing });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }
@@ -132,11 +87,7 @@ router.put('/:id/read', async (req, res) => {
 // Mark all as read
 router.put('/read-all', async (req, res) => {
     try {
-        const { user_id } = req.body;
-        const where = { is_read: false };
-        if (user_id) where.user_id = user_id;
-
-        await Notification.update({ is_read: true }, { where });
+        await Notification.update({ is_read: true }, { where: { is_read: false } });
         res.json({ success: true, message: 'Semua notifikasi ditandai sudah dibaca' });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
@@ -151,20 +102,6 @@ router.delete('/:id', async (req, res) => {
 
         await notification.destroy();
         res.json({ success: true, message: 'Notifikasi berhasil dihapus' });
-    } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
-    }
-});
-
-// Delete all read notifications
-router.delete('/clean/read', async (req, res) => {
-    try {
-        const { user_id } = req.body;
-        const where = { is_read: true };
-        if (user_id) where.user_id = user_id;
-
-        await Notification.destroy({ where });
-        res.json({ success: true, message: 'Notifikasi yang sudah dibaca berhasil dihapus' });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }

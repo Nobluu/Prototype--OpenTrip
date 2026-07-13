@@ -1,0 +1,420 @@
+/**
+ * Approval & Role-specific styles
+ * OpenTrip MIS
+ */
+
+/* ========== ROLE BADGES ========== */
+.role-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 8px;
+}
+
+.role-manager {
+    background: rgba(29, 158, 117, 0.15);
+    color: #1D9E75;
+    border: 1px solid rgba(29, 158, 117, 0.3);
+}
+
+.role-admin {
+    background: rgba(24, 95, 165, 0.15);
+    color: #185FA5;
+    border: 1px solid rgba(24, 95, 165, 0.3);
+}
+
+/* ========== APPROVAL PAGE ========== */
+.approval-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    transition: all 0.2s;
+}
+
+.approval-card:hover {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-sm);
+}
+
+.approval-card.pending {
+    border-left: 4px solid var(--warning);
+}
+
+.approval-card.approved {
+    border-left: 4px solid var(--success);
+}
+
+.approval-card.rejected {
+    border-left: 4px solid var(--danger);
+}
+
+.approval-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+}
+
+.approval-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.approval-meta {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.approval-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.approval-detail-item {
+    text-align: center;
+}
+
+.approval-detail-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.approval-detail-value {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.approval-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+/* ========== APPROVAL TABLE ========== */
+.approval-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.approval-status.pending {
+    background: rgba(186, 117, 23, 0.1);
+    color: #BA7517;
+}
+
+.approval-status.approved {
+    background: rgba(29, 158, 117, 0.1);
+    color: #1D9E75;
+}
+
+.approval-status.rejected {
+    background: rgba(226, 75, 74, 0.1);
+    color: #E24B4A;
+}
+
+/* ========== LAPORAN DETAIL ========== */
+.laporan-detail {
+    padding: 0;
+}
+
+.laporan-header {
+    text-align: center;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+}
+
+.laporan-header h2 {
+    font-size: 20px;
+    color: var(--text);
+    margin-bottom: 8px;
+}
+
+.laporan-header p {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin: 4px 0;
+}
+
+.laporan-section {
+    margin-bottom: 24px;
+}
+
+.laporan-section h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.laporan-section.highlight {
+    background: var(--bg);
+    padding: 16px;
+    border-radius: var(--radius);
+}
+
+.laporan-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.laporan-row.total {
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+    padding-top: 12px;
+    font-weight: 600;
+}
+
+.laporan-row .text-success {
+    color: var(--success);
+}
+
+.laporan-row .text-danger {
+    color: var(--danger);
+}
+
+/* ========== ANALISIS ========== */
+.analisis-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.analisis-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.analisis-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(24, 95, 165, 0.1);
+    border-radius: var(--radius);
+    font-size: 24px;
+    color: var(--primary);
+}
+
+.analisis-content h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+}
+
+.analisis-content p {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.rekomendasi-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    background: rgba(24, 95, 165, 0.05);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.rekomendasi-item i {
+    color: var(--primary);
+}
+
+/* ========== NOTIFICATION ITEMS ========== */
+.notif-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.notif-item:hover {
+    background: var(--bg);
+}
+
+.notif-item:last-child {
+    border-bottom: none;
+}
+
+.notif-item.unread {
+    background: rgba(24, 95, 165, 0.03);
+}
+
+.notif-icon {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.notif-icon.red {
+    background: rgba(226, 75, 74, 0.1);
+    color: var(--danger);
+}
+
+.notif-icon.orange {
+    background: rgba(186, 117, 23, 0.1);
+    color: #BA7517;
+}
+
+.notif-icon.green {
+    background: rgba(29, 158, 117, 0.1);
+    color: var(--success);
+}
+
+.notif-icon.blue {
+    background: rgba(24, 95, 165, 0.1);
+    color: var(--primary);
+}
+
+.notif-content {
+    flex: 1;
+}
+
+.notif-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+}
+
+.notif-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.notif-time {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* ========== PAGE ACTIONS ========== */
+.page-actions {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.search-input {
+    flex: 1;
+    min-width: 200px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    background: var(--surface);
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+.filter-input {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    background: var(--surface);
+    min-width: 150px;
+}
+
+.filter-input:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+/* ========== FORM NOTE ========== */
+.form-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    background: rgba(24, 95, 165, 0.05);
+    border: 1px solid rgba(24, 95, 165, 0.2);
+    border-radius: var(--radius);
+    font-size: 13px;
+    color: var(--primary);
+    margin-top: 16px;
+}
+
+/* ========== EMPTY STATE ========== */
+.empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-muted);
+}
+
+.empty-state i {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+}
+
+.empty-state p {
+    font-size: 14px;
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 768px) {
+    .approval-details {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .approval-actions {
+        flex-direction: column;
+    }
+
+    .page-actions {
+        flex-direction: column;
+    }
+
+    .search-input,
+    .filter-input {
+        width: 100%;
+    }
+}

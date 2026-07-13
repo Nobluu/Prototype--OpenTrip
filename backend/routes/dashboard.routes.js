@@ -1,24 +1,36 @@
-/**
+﻿/**
  * Dashboard Routes (MySQL + Sequelize)
  */
 const express = require('express');
 const router = express.Router();
 const { sequelize } = require('../_lib/models');
 const Trip = require('../_lib/models/Trip');
-const Lap = require('../_lib/models/Lap');
-const { fn, col, literal } = require('sequelize');
+const { col } = require('sequelize');
+
+function parseBiaya(biaya) {
+    if (!biaya) return {};
+    if (typeof biaya === 'string') {
+        return JSON.parse(biaya);
+    }
+    return biaya;
+}
+
+function sumBiaya(biayaObj) {
+    return Object.values(biayaObj || {}).reduce((sum, value) => sum + (parseFloat(value) || 0), 0);
+}
 
 // Get dashboard stats
 router.get('/stats', async (req, res) => {
     try {
-        const trips = await Trip.findAll();
-        const laps = await Lap.findAll();
+        const trips = await Trip.findAll({ where: { approval_status: 'approved' } });
 
         const totalTrip = trips.length;
-        const totalPeserta = trips.reduce((s, t) => s + (t.peserta || 0), 0);
-        const totalPemasukan = laps.reduce((s, l) => s + parseFloat(l.total_pemasukan || 0), 0);
-        const totalBiaya = laps.reduce((s, l) => s + parseFloat(l.total_biaya || 0), 0);
+        const totalPeserta = trips.reduce((sum, trip) => sum + (parseInt(trip.peserta, 10) || 0), 0);
+        const totalPemasukan = trips.reduce((sum, trip) => sum + (parseFloat(trip.pendapatan) || 0), 0);
+        const totalBiaya = trips.reduce((sum, trip) => sum + sumBiaya(parseBiaya(trip.biaya)), 0);
         const totalProfit = totalPemasukan - totalBiaya;
+
+        const pendingCount = await Trip.count({ where: { approval_status: 'pending' } });
 
         res.json({
             success: true,
@@ -28,6 +40,7 @@ router.get('/stats', async (req, res) => {
                 totalPemasukan,
                 totalBiaya,
                 totalProfit,
+                pendingApprovals: pendingCount,
                 dataTrend: 12.5,
                 pesertaTrend: 8.2,
                 profitTrend: 9.1
@@ -63,6 +76,28 @@ router.get('/categories', async (req, res) => {
 
         const labels = trips.map(t => t.status);
         const values = trips.map(t => parseInt(t.get('count')));
+        res.json({ success: true, data: { labels, values } });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+// Get popular destinations
+router.get('/destinations', async (req, res) => {
+    try {
+        const trips = await Trip.findAll({
+            attributes: [
+                'lokasi',
+                [sequelize.fn('COUNT', col('lokasi')), 'trip_count'],
+                [sequelize.fn('SUM', col('peserta')), 'total_peserta']
+            ],
+            group: ['lokasi'],
+            order: [[sequelize.fn('SUM', col('peserta')), 'DESC']],
+            limit: 10
+        });
+
+        const labels = trips.map(t => t.lokasi);
+        const values = trips.map(t => parseInt(t.get('total_peserta') || 0));
         res.json({ success: true, data: { labels, values } });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });

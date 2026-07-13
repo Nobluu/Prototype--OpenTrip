@@ -1,9 +1,10 @@
-/**
+﻿/**
  * Main App Module
  */
-const App = {
+var App = {
     init: function() {
         this.bindEvents();
+        this.loadLoginStats();
         this.initDashboard();
     },
 
@@ -29,6 +30,25 @@ const App = {
         });
     },
 
+
+    loadLoginStats: async function() {
+        var totalTripEl = document.getElementById('loginStatTrip');
+        var totalPesertaEl = document.getElementById('loginStatPeserta');
+        var totalPemasukanEl = document.getElementById('loginStatPemasukan');
+
+        if (!totalTripEl || !totalPesertaEl || !totalPemasukanEl) return;
+
+        try {
+            var response = await api.getDashboardStats();
+            var stats = response && response.data ? response.data : {};
+
+            totalTripEl.textContent = Number(stats.totalTrip || 0).toLocaleString('id-ID');
+            totalPesertaEl.textContent = Number(stats.totalPeserta || 0).toLocaleString('id-ID');
+            totalPemasukanEl.textContent = 'Rp ' + Math.round(Number(stats.totalPemasukan || 0)).toLocaleString('id-ID');
+        } catch (error) {
+            console.error('Gagal memuat statistik login:', error);
+        }
+    },
     // Initialize dashboard with role-based menu
     initDashboard: function() {
         var sidebar = document.getElementById('sidebarNav');
@@ -37,26 +57,44 @@ const App = {
         if (!mainApp) return;
 
         var role = Auth.getRole();
-        var user = JSON.parse(localStorage.getItem(Config.STORAGE_KEYS.USER) || {});
+        var user = Auth.getUser() || {};
 
         // Update user info
         var userName = document.getElementById('userName');
         var userRole = document.getElementById('userRoleBadge');
         var userAvatar = document.getElementById('userAvatar');
-        var roleLabel = document.getElementById('userRoleLabel');
 
         if (userName) userName.textContent = user.name || role;
         if (userRole) userRole.textContent = role === 'manager' ? 'Manager' : 'Admin Operasional';
         if (userAvatar) userAvatar.textContent = role === 'manager' ? 'M' : 'A';
-        if (roleLabel) roleLabel.textContent = role === 'manager' ? 'Manager' : 'Admin';
 
         // Generate menu based on role
         if (sidebar) {
             sidebar.innerHTML = this.getMenuHTML(role);
         }
 
+        // Show/hide admin-only elements
+        this.toggleAdminElements(role);
+
+        if (role === 'manager' && typeof Approval !== 'undefined') {
+            Approval.refreshPendingBadge();
+        }
+
         // Navigate to dashboard by default
         this.navigateTo('dashboard');
+    },
+
+    // Toggle admin-only elements visibility
+    toggleAdminElements: function(role) {
+        // Hide admin-only buttons for managers
+        var adminBtns = document.querySelectorAll('.admin-only-btn');
+        for (var i = 0; i < adminBtns.length; i++) {
+            if (role === 'manager') {
+                adminBtns[i].style.display = 'none';
+            } else {
+                adminBtns[i].style.display = '';
+            }
+        }
     },
 
     // Get menu HTML based on role
@@ -64,10 +102,11 @@ const App = {
         var html = '';
 
         if (role === 'manager') {
-            // Manager Menu - Full access
+            // Manager Menu - Full access + Approval
             html += '<div class="nav-section">' +
                 '<div class="nav-section-label">Utama</div>' +
                 '<a href="#" class="nav-item" data-page="dashboard"><i class="ti ti-layout-dashboard"></i> Dashboard</a>' +
+                '<a href="#" class="nav-item" data-page="approval"><i class="ti ti-checks"></i> Approval Trip <span class="nav-badge" id="pendingBadge" style="display:none">0</span></a>' +
                 '<a href="#" class="nav-item" data-page="manajemen"><i class="ti ti-route"></i> Manajemen Trip</a>' +
                 '</div>' +
                 '<div class="nav-section">' +
@@ -103,6 +142,7 @@ const App = {
 
     navigateTo: function(page) {
         var role = Auth.getRole();
+        this.currentPage = page;
 
         // Admin can only access: dashboard, manajemen, notifikasi
         if (role === 'admin') {
@@ -124,26 +164,204 @@ const App = {
         var pages = document.querySelectorAll('.page');
         for (var j = 0; j < pages.length; j++) {
             pages[j].classList.remove('active');
+            pages[j].style.display = 'none';
         }
         var targetPage = document.getElementById('page-' + page);
-        if (targetPage) targetPage.classList.add('active');
-
-        // Render page content
-        if (page === 'dashboard') Dashboard.render();
-        else if (page === 'manajemen') {
-            Trip.renderTable(Trip.trips);
-            Laporan.init();
+        if (targetPage) {
+            targetPage.classList.add('active');
+            targetPage.style.display = 'block';
         }
-        else if (page === 'laporan') Laporan.init();
-        else if (page === 'analisis') Analisis.render();
-        else if (page === 'notifikasi') Notifikasi.render();
+
+        // Initialize and render page content
+        if (page === 'dashboard') {
+            if (typeof Dashboard !== 'undefined') Dashboard.init();
+        }
+        else if (page === 'manajemen') {
+            if (typeof Trip !== 'undefined') {
+                Trip.init().then(function() {
+                    Trip.renderTable(Trip.trips);
+                });
+            }
+            if (typeof Laporan !== 'undefined') Laporan.init();
+        }
+        else if (page === 'approval' && typeof Approval !== 'undefined') {
+            Approval.loadPending();
+            // Also reload Trip data for Manager to see updated status
+            if (typeof Trip !== 'undefined') {
+                Trip.init().then(function() {
+                    Trip.renderTable(Trip.trips);
+                });
+            }
+        }
+        else if (page === 'laporan' && typeof Laporan !== 'undefined') Laporan.init();
+        else if (page === 'analisis' && typeof Analisis !== 'undefined') Analisis.render();
+        else if (page === 'notifikasi' && typeof Notifikasi !== 'undefined') Notifikasi.render();
+    }
+};
+
+/**
+ * Approval Module (Manager Only)
+ */
+var Approval = {
+    currentTripId: null,
+    pendingTrips: [],
+    approvedTrips: [],
+
+    setPendingBadge: function(count) {
+        var badge = document.getElementById('pendingBadge');
+        if (!badge) return;
+
+        if (count > 0) {
+            badge.textContent = count;
+            badge.style.display = 'inline';
+        } else {
+            badge.style.display = 'none';
+        }
+    },
+
+    refreshPendingBadge: async function() {
+        try {
+            var response = await api.getPendingApprovals();
+            var count = typeof response.count === 'number'
+                ? response.count
+                : ((response.data && response.data.length) || 0);
+            this.setPendingBadge(count);
+        } catch (error) {
+            console.error('Gagal memuat jumlah pending approval:', error);
+        }
+    },
+
+    loadPending: async function() {
+        try {
+            // Get pending trips
+            var pendingRes = await api.getPendingApprovals();
+            this.pendingTrips = pendingRes.data || [];
+
+            // Get all approved trips
+            var allRes = await api.getTrips();
+            this.approvedTrips = (allRes.data || []).filter(function(t) { return t.approval_status === 'approved'; });
+
+            this.setPendingBadge(this.pendingTrips.length);
+
+            // Render stats
+            this.renderStats();
+
+            // Render lists
+            this.renderPendingList();
+            this.renderApprovedList();
+        } catch (error) {
+            Toast.show('Gagal memuat approval: ' + error.message, 'error');
+        }
+    },
+
+    renderStats: function() {
+        var container = document.getElementById('approvalStats');
+        if (!container) return;
+
+        container.innerHTML =
+            '<div class="stat-card">' +
+                '<div class="stat-icon" style="background:rgba(186,117,23,.15);color:#BA7517"><i class="ti ti-clock"></i></div>' +
+                '<div class="stat-content">' +
+                    '<div class="stat-value">' + this.pendingTrips.length + '</div>' +
+                    '<div class="stat-label">Menunggu Approval</div>' +
+                '</div>' +
+            '</div>' +
+            '<div class="stat-card">' +
+                '<div class="stat-icon" style="background:rgba(29,158,117,.15);color:#1D9E75"><i class="ti ti-check"></i></div>' +
+                '<div class="stat-content">' +
+                    '<div class="stat-value">' + this.approvedTrips.length + '</div>' +
+                    '<div class="stat-label">Sudah Di-approve</div>' +
+                '</div>' +
+            '</div>';
+    },
+
+    renderPendingList: function() {
+        var container = document.getElementById('approvalList');
+        if (!container) return;
+
+        if (this.pendingTrips.length === 0) {
+            container.innerHTML = '<div class="empty-state"><i class="ti ti-checks"></i><p>Tidak ada trip yang menunggu approval</p></div>';
+            return;
+        }
+
+        var html = '<div class="table-responsive"><table><thead><tr><th>Nama Trip</th><th>Tanggal</th><th>Lokasi</th><th>Kuota</th><th>Pendapatan</th><th>Aksi</th></tr></thead><tbody>';
+        for (var i = 0; i < this.pendingTrips.length; i++) {
+            var trip = this.pendingTrips[i];
+            html += '<tr>' +
+                '<td><strong>' + trip.nama + '</strong></td>' +
+                '<td>' + Utils.formatDate(trip.tanggal) + '</td>' +
+                '<td>' + trip.lokasi + '</td>' +
+                '<td>' + trip.kuota + ' orang</td>' +
+                '<td>' + Utils.formatRupiah(trip.pendapatan) + '</td>' +
+                '<td>' +
+                    '<button class="btn btn-sm btn-success" onclick="Approval.approve(' + trip.id + ')"><i class="ti ti-check"></i> Approve</button>' +
+                    '<button class="btn btn-sm btn-danger" onclick="Approval.openReject(' + trip.id + ')"><i class="ti ti-x"></i> Tolak</button>' +
+                '</td>' +
+            '</tr>';
+        }
+        html += '</tbody></table></div>';
+        container.innerHTML = html;
+    },
+
+    renderApprovedList: function() {
+        var container = document.getElementById('approvedList');
+        if (!container) return;
+
+        if (this.approvedTrips.length === 0) {
+            container.innerHTML = '<div class="empty-state"><i class="ti ti-list"></i><p>Belum ada trip yang di-approve</p></div>';
+            return;
+        }
+
+        var html = '<div class="table-responsive"><table><thead><tr><th>Nama Trip</th><th>Tanggal</th><th>Lokasi</th><th>Peserta</th><th>Approved</th></tr></thead><tbody>';
+        for (var i = 0; i < this.approvedTrips.length; i++) {
+            var trip = this.approvedTrips[i];
+            html += '<tr>' +
+                '<td><strong>' + trip.nama + '</strong></td>' +
+                '<td>' + Utils.formatDate(trip.tanggal) + '</td>' +
+                '<td>' + trip.lokasi + '</td>' +
+                '<td>' + trip.peserta + '/' + trip.kuota + '</td>' +
+                '<td><span class="badge badge-success">Approved</span></td>' +
+            '</tr>';
+        }
+        html += '</tbody></table></div>';
+        container.innerHTML = html;
+    },
+
+    approve: async function(tripId) {
+        if (!confirm('Approve trip ini? Trip akan muncul di dashboard.')) return;
+
+        try {
+            await api.approveTrip(tripId);
+            Toast.show('Trip berhasil di-approve!', 'success');
+            await this.loadPending();
+        } catch (error) {
+            Toast.show('Gagal approve: ' + error.message, 'error');
+        }
+    },
+
+    openReject: function(tripId) {
+        this.currentTripId = tripId;
+        document.getElementById('rejectReason').value = '';
+        Modal.open('modalReject');
+    },
+
+    confirmReject: async function() {
+        var reason = document.getElementById('rejectReason').value;
+        try {
+            await api.rejectTrip(this.currentTripId, reason);
+            Toast.show('Trip ditolak', 'warning');
+            Modal.close('modalReject');
+            await this.loadPending();
+        } catch (error) {
+            Toast.show('Gagal menolak: ' + error.message, 'error');
+        }
     }
 };
 
 /**
  * Analisis Module
  */
-const Analisis = {
+var Analisis = {
     charts: {},
 
     render: function() {
@@ -207,3 +425,5 @@ document.addEventListener('DOMContentLoaded', function() {
         Auth.checkLogin();
     }
 });
+
+

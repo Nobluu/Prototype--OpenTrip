@@ -49,15 +49,13 @@ router.post('/', async (req, res) => {
 router.post('/bulk/:tripId', async (req, res) => {
     try {
         const tripId = req.params.tripId;
-        const { biayas } = req.body; // Array of { jenis_biaya, nominal, keterangan }
+        const { biayas } = req.body;
 
         const trip = await Trip.findByPk(tripId);
         if (!trip) return res.status(404).json({ success: false, message: 'Trip tidak ditemukan' });
 
-        // Delete existing biayas
         await Biaya.destroy({ where: { trip_id: tripId } });
 
-        // Create new biayas with trip_id
         const newBiayas = biayas.map(b => ({
             trip_id: parseInt(tripId),
             jenis_biaya: b.jenis_biaya,
@@ -67,7 +65,6 @@ router.post('/bulk/:tripId', async (req, res) => {
 
         await Biaya.bulkCreate(newBiayas);
 
-        // Get all biayas for this trip
         const allBiayas = await Biaya.findAll({ where: { trip_id: tripId } });
 
         res.status(201).json({ success: true, message: 'Biaya berhasil diperbarui', data: allBiayas });

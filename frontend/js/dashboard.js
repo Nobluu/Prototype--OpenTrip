@@ -1,15 +1,15 @@
 /**
  * Dashboard Module - Working Version
  */
-const Dashboard = {
+var Dashboard = {
     charts: {},
-
-    init: function() {
+    init: async function() {
         try {
-            Trip.init();
+            await Trip.init();
             this.render();
         } catch (error) {
             console.error('Dashboard init error:', error);
+            this.render();
         }
     },
 

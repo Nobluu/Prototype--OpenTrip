@@ -91,6 +91,19 @@ class Api {
         return await this.delete(`/trips/${id}`);
     }
 
+    // ==================== APPROVAL (Manager Only) ====================
+    async getPendingApprovals() {
+        return await this.get('/trips/pending/list');
+    }
+
+    async approveTrip(id) {
+        return await this.put(`/trips/${id}/approve`);
+    }
+
+    async rejectTrip(id, reason = '') {
+        return await this.put(`/trips/${id}/reject`, { reason });
+    }
+
     // ==================== BIAYA ====================
     async getBiayas(tripId) {
         return await this.get(`/biaya/trip/${tripId}`);

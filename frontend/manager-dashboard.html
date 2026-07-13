@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenTrip MIS - Manager Dashboard</title>
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/tables.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/approval.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.6.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ========== MODAL DETAIL LAPORAN ========== -->
+<div class="modal-overlay" id="modalDetail">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <div class="modal-title" id="detailTitle">Detail Laporan Trip</div>
+      <button class="modal-close" onclick="Modal.close('modalDetail')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body" id="detailBody">
+      <!-- Content will be injected by JavaScript -->
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="Modal.close('modalDetail')">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL REJECT ========== -->
+<div class="modal-overlay" id="modalReject">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <div class="modal-title">Tolak Trip</div>
+      <button class="modal-close" onclick="Modal.close('modalReject')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Alasan Penolakan</label>
+        <textarea class="form-input" id="rejectReason" rows="3" placeholder="Masukkan alasan penolakan trip ini..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="Modal.close('modalReject')">Batal</button>
+      <button class="btn btn-danger" onclick="Approval.confirmReject()"><i class="ti ti-x"></i> Tolak</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SIDEBAR ========== -->
+<div class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <i class="ti ti-map-2"></i>
+      <span>OpenTrip MIS</span>
+    </div>
+    <div class="role-badge role-manager">MANAGER</div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar">
+      <i class="ti ti-user"></i>
+    </div>
+    <div class="user-info">
+      <div class="user-name" id="userName">Loading...</div>
+      <div class="user-role">Manager</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a href="#" class="nav-item active" data-page="dashboard">
+      <i class="ti ti-home"></i>
+      <span>Dashboard</span>
+    </a>
+    <a href="#" class="nav-item" data-page="approval">
+      <i class="ti ti-checks"></i>
+      <span>Approval Trip</span>
+      <span class="badge badge-warning" id="pendingBadge" style="display:none">0</span>
+    </a>
+    <a href="#" class="nav-item" data-page="manajemen">
+      <i class="ti ti-map"></i>
+      <span>Manajemen Trip</span>
+    </a>
+    <a href="#" class="nav-item" data-page="laporan">
+      <i class="ti ti-file-text"></i>
+      <span>Laporan Keuangan</span>
+    </a>
+    <a href="#" class="nav-item" data-page="analisis">
+      <i class="ti ti-chart-line"></i>
+      <span>Analisis</span>
+    </a>
+    <a href="#" class="nav-item" data-page="notifikasi">
+      <i class="ti ti-bell"></i>
+      <span>Notifikasi</span>
+      <span class="badge" id="notifBadge" style="display:none">0</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <a href="#" class="nav-item" onclick="Auth.logout()">
+      <i class="ti ti-logout"></i>
+      <span>Logout</span>
+    </a>
+  </div>
+</div>
+
+<!-- ========== MAIN CONTENT ========== -->
+<div class="main-area">
+
+  <!-- ========== PAGE: DASHBOARD ========== -->
+  <div id="page-dashboard" class="page active">
+    <div class="page-header">
+      <h1>Dashboard</h1>
+      <p>Ringkasan performa trip dan bisnis</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-map-2"></i></div>
+        <div class="stat-content">
+          <div class="stat-value" id="statTrip">0</div>
+          <div class="stat-label">Total Trip</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-users"></i></div>
+        <div class="stat-content">
+          <div class="stat-value" id="statPeserta">0</div>
+          <div class="stat-label">Total Peserta</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-arrow-down-circle"></i></div>
+        <div class="stat-content">
+          <div class="stat-value" id="statPemasukan">Rp 0</div>
+          <div class="stat-label">Total Pemasukan</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-arrow-up-circle"></i></div>
+        <div class="stat-content">
+          <div class="stat-value" id="statProfit">Rp 0</div>
+          <div class="stat-label">Total Profit</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Pemasukan vs Biaya vs Profit</h3>
+        <canvas id="chartBar"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Tren Profit Bulanan</h3>
+        <canvas id="chartLine"></canvas>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Destinasi Populer</h3>
+        <canvas id="chartDestinasi"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Distribusi Status Trip</h3>
+        <canvas id="chartPie"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== PAGE: APPROVAL ========== -->
+  <div id="page-approval" class="page">
+    <div class="page-header">
+      <h1>Approval Trip</h1>
+      <p>Approve atau tolak trip yang diajukan admin</p>
+    </div>
+
+    <div class="page-actions">
+      <button class="btn" onclick="Approval.loadPending()">
+        <i class="ti ti-refresh"></i> Refresh
+      </button>
+    </div>
+
+    <div class="card" id="approvalSection">
+      <div class="card-header">
+        <h3><i class="ti ti-clock"></i> Trip Menunggu Approval</h3>
+      </div>
+      <div class="card-body" id="approvalTable">
+        <div class="empty-state">
+          <i class="ti ti-checks"></i>
+          <p>Tidak ada trip yang menunggu approval</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== PAGE: MANAJEMEN ========== -->
+  <div id="page-manajemen" class="page">
+    <div class="page-header">
+      <h1>Manajemen Trip</h1>
+      <p>Daftar semua trip yang sudah di-approve</p>
+    </div>
+
+    <div class="page-actions">
+      <input type="text" class="search-input" id="searchTrip" placeholder="Cari trip...">
+      <select class="filter-input" id="filterStatus">
+        <option value="">Semua Status</option>
+        <option value="tersedia">Tersedia</option>
+        <option value="hampir_penuh">Hampir Penuh</option>
+        <option value="penuh">Penuh</option>
+        <option value="selesai">Selesai</option>
+      </select>
+      <button class="btn" onclick="ManagerTrip.render()">
+        <i class="ti ti-search"></i> Filter
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <table class="data-table" id="tripTable">
+          <thead>
+            <tr>
+              <th>Nama Trip</th>
+              <th>Tanggal</th>
+              <th>Lokasi</th>
+              <th>Peserta/Kuota</th>
+              <th>Profit</th>
+              <th>Status</th>
+              <th>Approval</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tripTableBody">
+            <tr><td colspan="8" class="text-center">Memuat...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== PAGE: LAPORAN ========== -->
+  <div id="page-laporan" class="page">
+    <div class="page-header">
+      <h1>Laporan Keuangan</h1>
+      <p>Ringkasan dan detail laporan keuangan trip</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-arrow-down-circle" style="color:var(--success)"></i></div>
+        <div class="stat-content">
+          <div class="stat-value" id="lapPemasukan">Rp 0</div>
+          <div class="stat-label">Total Pemasukan</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-arrow-up-circle" style="color:var(--danger)"></i></div>
+        <div class="stat-content">
+          <div class="stat-value" id="lapBiaya">Rp 0</div>
+          <div class="stat-label">Total Biaya</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="ti ti-brand-mastercard" style="color:var(--blue-mid)"></i></div>
+        <div class="stat-content">
+          <div class="stat-value" id="lapProfit">Rp 0</div>
+          <div class="stat-label">Total Profit</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="laporanSection">
+      <div class="card-header">
+        <h3><i class="ti ti-file-text"></i> Detail Laporan per Trip</h3>
+      </div>
+      <div class="card-body">
+        <table class="data-table" id="laporanTable">
+          <thead>
+            <tr>
+              <th>Nama Trip</th>
+              <th>Pemasukan</th>
+              <th>Biaya</th>
+              <th>Profit/Loss</th>
+              <th>Margin</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="laporanTableBody">
+            <tr><td colspan="6" class="text-center">Memuat...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== PAGE: ANALISIS ========== -->
+  <div id="page-analisis" class="page">
+    <div class="page-header">
+      <h1>Analisis Permintaan</h1>
+      <p>Insight dan rekomendasi berdasarkan data trip</p>
+    </div>
+
+    <div class="analisis-cards">
+      <div class="analisis-card">
+        <div class="analisis-icon"><i class="ti ti-trending-up"></i></div>
+        <div class="analisis-content">
+          <h4>Trip Terpopuler</h4>
+          <p id="analisisPopuler">Memuat...</p>
+        </div>
+      </div>
+      <div class="analisis-card">
+        <div class="analisis-icon"><i class="ti ti-calendar"></i></div>
+        <div class="analisis-content">
+          <h4>Waktu Terbaik</h4>
+          <p id="analisisWaktu">Memuat...</p>
+        </div>
+      </div>
+      <div class="analisis-card">
+        <div class="analisis-icon"><i class="ti ti-currency-dollar"></i></div>
+        <div class="analisis-content">
+          <h4>Rata-rata Profit</h4>
+          <p id="analisisProfit">Memuat...</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3><i class="ti ti-lightbulb"></i> Rekomendasi</h3>
+      </div>
+      <div class="card-body" id="rekomendasiList">
+        <div class="empty-state">
+          <i class="ti ti-lightbulb"></i>
+          <p>Tidak ada rekomendasi saat ini</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== PAGE: NOTIFIKASI ========== -->
+  <div id="page-notifikasi" class="page">
+    <div class="page-header">
+      <h1>Notifikasi</h1>
+      <p>Daftar notifikasi untuk Anda</p>
+    </div>
+
+    <div class="page-actions">
+      <button class="btn" onclick="Notification.markAllRead()">
+        <i class="ti ti-checks"></i> Tandai Semua Dibaca
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-body" id="notifList">
+        <div class="empty-state">
+          <i class="ti ti-bell"></i>
+          <p>Tidak ada notifikasi</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SCRIPTS -->
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/toast.js"></script>
+<script src="js/modal.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/laporan.js"></script>
+<script>
+/**
+ * Manager Dashboard - Read-only view + Approval
+ */
+
+// Initialize
+document.addEventListener('DOMContentLoaded', async () => {
+    if (!Auth.requireRole('manager')) return;
+
+    // Set user info
+    const user = Auth.getUser();
+    if (user) {
+        document.getElementById('userName').textContent = user.name || 'Manager';
+    }
+
+    // Setup navigation
+    setupNavigation();
+
+    // Load initial data
+    await loadDashboard();
+    await loadPendingCount();
+    await Notification.load();
+});
+
+function setupNavigation() {
+    document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+        item.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const page = item.dataset.page;
+
+            // Update active nav
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            item.classList.add('active');
+
+            // Show page
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + page)?.classList.add('active');
+
+            // Load page data
+            switch(page) {
+                case 'dashboard': await loadDashboard(); break;
+                case 'approval': await Approval.loadPending(); break;
+                case 'manajemen': await ManagerTrip.load(); break;
+                case 'laporan': await ManagerLaporan.load(); break;
+                case 'analisis': await Analisis.load(); break;
+                case 'notifikasi': await Notification.load(); break;
+            }
+        });
+    });
+}
+
+// ========== DASHBOARD ==========
+async function loadDashboard() {
+    try {
+        const [statsRes, monthlyRes, categoriesRes, destinationsRes] = await Promise.all([
+            api.getDashboardStats(),
+            api.getDashboardMonthly(),
+            api.getDashboardCategories(),
+            api.get('/dashboard/destinations')
+        ]);
+
+        // Stats
+        document.getElementById('statTrip').textContent = statsRes.data.totalTrip || 0;
+        document.getElementById('statPeserta').textContent = formatNumber(statsRes.data.totalPeserta || 0);
+        document.getElementById('statPemasukan').textContent = formatCurrency(statsRes.data.totalPemasukan || 0);
+        document.getElementById('statProfit').textContent = formatCurrency(statsRes.data.totalProfit || 0);
+
+        // Charts
+        renderBarChart(monthlyRes.data);
+        renderLineChart(monthlyRes.data);
+        renderDestinationsChart(destinationsRes.data);
+        renderPieChart(categoriesRes.data);
+    } catch (error) {
+        Toast.show('Gagal memuat dashboard: ' + error.message, 'error');
+    }
+}
+
+function renderBarChart(data) {
+    const ctx = document.getElementById('chartBar');
+    if (!ctx) return;
+
+    if (window.barChart) window.barChart.destroy();
+    window.barChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.labels || [],
+            datasets: [
+                { label: 'Pemasukan', data: data.pemasukan || data.values || [], backgroundColor: '#185FA5' },
+                { label: 'Biaya', data: data.biaya || [], backgroundColor: '#E24B4A' },
+                { label: 'Profit', data: data.profit || [], backgroundColor: '#1D9E75' }
+            ]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+}
+
+function renderLineChart(data) {
+    const ctx = document.getElementById('chartLine');
+    if (!ctx) return;
+
+    if (window.lineChart) window.lineChart.destroy();
+    window.lineChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.labels || [],
+            datasets: [{ label: 'Profit', data: data.profit || data.values || [], borderColor: '#1D9E75', tension: 0.4, fill: true }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+}
+
+function renderDestinationsChart(data) {
+    const ctx = document.getElementById('chartDestinasi');
+    if (!ctx) return;
+
+    if (window.destChart) window.destChart.destroy();
+    window.destChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.labels || [],
+            datasets: [{ label: 'Total Peserta', data: data.values || [], backgroundColor: '#185FA5' }]
+        },
+        options: { responsive: true, indexAxis: 'y', plugins: { legend: { display: false } } }
+    });
+}
+
+function renderPieChart(data) {
+    const ctx = document.getElementById('chartPie');
+    if (!ctx) return;
+
+    if (window.pieChart) window.pieChart.destroy();
+    window.pieChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: data.labels || [],
+            datasets: [{ data: data.values || [], backgroundColor: ['#185FA5', '#BA7517', '#E24B4A', '#1D9E75'] }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+}
+
+// ========== APPROVAL ==========
+const Approval = {
+    currentTripId: null,
+
+    async loadPending() {
+        try {
+            const res = await api.getPendingApprovals();
+            const trips = res.data || [];
+            const container = document.getElementById('approvalTable');
+
+            if (trips.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="ti ti-checks"></i>
+                        <p>Tidak ada trip yang menunggu approval</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = `
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Nama Trip</th>
+                            <th>Tanggal</th>
+                            <th>Lokasi</th>
+                            <th>Kuota</th>
+                            <th>Estimasi Pendapatan</th>
+                            <th>Diajukan</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${trips.map(trip => `
+                            <tr>
+                                <td><strong>${trip.nama}</strong></td>
+                                <td>${formatDate(trip.tanggal)}</td>
+                                <td>${trip.lokasi}</td>
+                                <td>${trip.kuota} orang</td>
+                                <td>${formatCurrency(trip.pendapatan)}</td>
+                                <td>${formatDateTime(trip.submitted_at)}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-success" onclick="Approval.approve(${trip.id})">
+                                        <i class="ti ti-check"></i> Approve
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" onclick="Approval.openReject(${trip.id})">
+                                        <i class="ti ti-x"></i> Tolak
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>`;
+        } catch (error) {
+            Toast.show('Gagal memuat trip pending: ' + error.message, 'error');
+        }
+    },
+
+    async approve(tripId) {
+        if (!confirm('Approve trip ini? Trip akan muncul di dashboard.')) return;
+
+        try {
+            const res = await api.approveTrip(tripId);
+            Toast.show('Trip berhasil di-approve!', 'success');
+            await Approval.loadPending();
+            await loadPendingCount();
+        } catch (error) {
+            Toast.show('Gagal approve: ' + error.message, 'error');
+        }
+    },
+
+    openReject(tripId) {
+        Approval.currentTripId = tripId;
+        document.getElementById('rejectReason').value = '';
+        Modal.open('modalReject');
+    },
+
+    async confirmReject() {
+        const reason = document.getElementById('rejectReason').value;
+        try {
+            await api.rejectTrip(Approval.currentTripId, reason);
+            Toast.show('Trip ditolak', 'warning');
+            Modal.close('modalReject');
+            await Approval.loadPending();
+            await loadPendingCount();
+        } catch (error) {
+            Toast.show('Gagal menolak: ' + error.message, 'error');
+        }
+    }
+};
+
+async function loadPendingCount() {
+    try {
+        const res = await api.getPendingApprovals();
+        const count = res.count || 0;
+        const badge = document.getElementById('pendingBadge');
+        if (count > 0) {
+            badge.textContent = count;
+            badge.style.display = 'inline';
+        } else {
+            badge.style.display = 'none';
+        }
+    } catch (error) {
+        console.error('Failed to load pending count:', error);
+    }
+}
+
+// ========== MANAGER TRIP (READ-ONLY) ==========
+const ManagerTrip = {
+    trips: [],
+
+    async load() {
+        try {
+            const res = await api.getTrips();
+            ManagerTrip.trips = res.data || [];
+            ManagerTrip.render();
+        } catch (error) {
+            Toast.show('Gagal memuat trip: ' + error.message, 'error');
+        }
+    },
+
+    render() {
+        const search = document.getElementById('searchTrip')?.value?.toLowerCase() || '';
+        const statusFilter = document.getElementById('filterStatus')?.value || '';
+
+        let filtered = ManagerTrip.trips.filter(t => t.approval_status === 'approved');
+        if (search) {
+            filtered = filtered.filter(t =>
+                t.nama.toLowerCase().includes(search) ||
+                t.lokasi.toLowerCase().includes(search)
+            );
+        }
+        if (statusFilter) {
+            filtered = filtered.filter(t => t.status === statusFilter);
+        }
+
+        const tbody = document.getElementById('tripTableBody');
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center">Tidak ada trip ditemukan</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(trip => {
+            const statusClass = trip.status === 'tersedia' ? 'badge-success' :
+                               trip.status === 'hampir_penuh' ? 'badge-warning' :
+                               trip.status === 'penuh' ? 'badge-danger' : 'badge-secondary';
+
+            return `
+                <tr>
+                    <td><strong>${trip.nama}</strong></td>
+                    <td>${formatDate(trip.tanggal)}</td>
+                    <td>${trip.lokasi}</td>
+                    <td>${trip.peserta}/${trip.kuota}</td>
+                    <td>-</td>
+                    <td><span class="badge ${statusClass}">${trip.status.replace('_', ' ')}</span></td>
+                    <td><span class="badge badge-success">Approved</span></td>
+                    <td>
+                        <button class="btn btn-sm" onclick="ManagerLaporan.showDetail(${trip.id})">
+                            <i class="ti ti-eye"></i> Detail
+                        </button>
+                    </td>
+                </tr>`;
+        }).join('');
+    }
+};
+
+// ========== MANAGER LAPORAN ==========
+const ManagerLaporan = {
+    async load() {
+        try {
+            const res = await api.getLapSummary();
+            document.getElementById('lapPemasukan').textContent = formatCurrency(res.data.totalPemasukan || 0);
+            document.getElementById('lapBiaya').textContent = formatCurrency(res.data.totalBiaya || 0);
+            document.getElementById('lapProfit').textContent = formatCurrency(res.data.totalProfitLoss || 0);
+
+            const lapRes = await api.getAllLap();
+            ManagerLaporan.renderTable(lapRes.data || []);
+        } catch (error) {
+            Toast.show('Gagal memuat laporan: ' + error.message, 'error');
+        }
+    },
+
+    renderTable(data) {
+        const tbody = document.getElementById('laporanTableBody');
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center">Tidak ada laporan</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = data.map(lap => {
+            const profitClass = parseFloat(lap.profit_loss) >= 0 ? 'text-success' : 'text-danger';
+            const margin = lap.total_pemasukan > 0 ?
+                ((lap.profit_loss / lap.total_pemasukan) * 100).toFixed(1) : 0;
+
+            return `
+                <tr>
+                    <td><strong>${lap.trip?.nama || 'N/A'}</strong></td>
+                    <td>${formatCurrency(lap.total_pemasukan)}</td>
+                    <td>${formatCurrency(lap.total_biaya)}</td>
+                    <td class="${profitClass}"><strong>${formatCurrency(lap.profit_loss)}</strong></td>
+                    <td>${margin}%</td>
+                    <td>
+                        <button class="btn btn-sm" onclick="ManagerLaporan.showDetail(${lap.trip_id})">
+                            <i class="ti ti-file-text"></i> Detail
+                        </button>
+                    </td>
+                </tr>`;
+        }).join('');
+    },
+
+    async showDetail(tripId) {
+        try {
+            const res = await api.getLap(tripId);
+            const data = res.data;
+
+            const profitClass = parseFloat(data.profit_loss) >= 0 ? 'text-success' : 'text-danger';
+            const metrics = data.metrics || {};
+
+            document.getElementById('detailTitle').textContent = `Laporan: ${data.trip?.nama || 'Trip'}`;
+            document.getElementById('detailBody').innerHTML = `
+                <div class="laporan-detail">
+                    <div class="laporan-header">
+                        <h2>${data.trip?.nama || 'N/A'}</h2>
+                        <p>${formatDate(data.trip?.tanggal)} • ${data.trip?.lokasi || 'N/A'}</p>
+                        <p>${data.trip?.peserta || 0} peserta</p>
+                    </div>
+
+                    <div class="laporan-section">
+                        <h4><i class="ti ti-arrow-down-circle" style="color:var(--success)"></i> PEMASUKAN</h4>
+                        <div class="laporan-row">
+                            <span>Harga Tiket × ${data.trip?.peserta || 0} peserta</span>
+                            <span>${formatCurrency(metrics.totalPemasukan || data.total_pemasukan)}</span>
+                        </div>
+                    </div>
+
+                    <div class="laporan-section">
+                        <h4><i class="ti ti-arrow-up-circle" style="color:var(--danger)"></i> BIAYA OPERASIONAL</h4>
+                        ${Object.entries(data.breakdown || {}).map(([jenis, nominal]) => `
+                            <div class="laporan-row">
+                                <span>${jenis.charAt(0).toUpperCase() + jenis.slice(1)}</span>
+                                <span>${formatCurrency(nominal)}</span>
+                            </div>
+                        `).join('')}
+                        <div class="laporan-row total">
+                            <span>Total Biaya</span>
+                            <span>${formatCurrency(metrics.totalBiaya || data.total_biaya)}</span>
+                        </div>
+                    </div>
+
+                    <div class="laporan-section highlight">
+                        <h4><i class="ti ti-chart-line" style="color:var(--blue-mid)"></i> RINGKASAN</h4>
+                        <div class="laporan-row">
+                            <span>Profit/Loss</span>
+                            <span class="${profitClass}"><strong>${formatCurrency(data.profit_loss)}</strong></span>
+                        </div>
+                        <div class="laporan-row">
+                            <span>Profit per Peserta</span>
+                            <span>${formatCurrency(metrics.profitPerPeserta || 0)}</span>
+                        </div>
+                        <div class="laporan-row">
+                            <span>Margin</span>
+                            <span class="${profitClass}">${metrics.marginPercentage || 0}%</span>
+                        </div>
+                    </div>
+                </div>`;
+
+            Modal.open('modalDetail');
+        } catch (error) {
+            Toast.show('Gagal memuat detail: ' + error.message, 'error');
+        }
+    }
+};
+
+// ========== ANALISIS ==========
+const Analisis = {
+    async load() {
+        try {
+            const [statsRes, destinationsRes] = await Promise.all([
+                api.getDashboardStats(),
+                api.get('/dashboard/destinations')
+            ]);
+
+            const stats = statsRes.data;
+            const destinations = destinationsRes.data;
+
+            // Populer
+            if (destinations.labels?.length > 0) {
+                document.getElementById('analisisPopuler').textContent =
+                    destinations.labels[0] + ' dengan ' + destinations.values[0] + ' peserta';
+            }
+
+            // Waktu
+            document.getElementById('analisisWaktu').textContent = 'Weekend & libur panjang';
+
+            // Profit
+            const avgProfit = stats.totalTrip > 0 ? stats.totalProfit / stats.totalTrip : 0;
+            document.getElementById('analisisProfit').textContent = formatCurrency(avgProfit) + ' per trip';
+
+            // Rekomendasi
+            const rekomendasi = [];
+            if (stats.totalProfit < 0) {
+                rekomendasi.push('Total profit negatif. Review biaya operasional.');
+            }
+            if (destinations.values?.[0] > 50) {
+                rekomendasi.push('Destinasi teratas sangat populer. Consider menambah frekuensi.');
+            }
+            if (rekomendasi.length > 0) {
+                document.getElementById('rekomendasiList').innerHTML = rekomendasi.map(r =>
+                    `<div class="rekomendasi-item"><i class="ti ti-lightbulb"></i> ${r}</div>`
+                ).join('');
+            }
+        } catch (error) {
+            Toast.show('Gagal memuat analisis: ' + error.message, 'error');
+        }
+    }
+};
+
+// ========== NOTIFICATION ==========
+const Notification = {
+    async load() {
+        try {
+            const res = await api.getNotifications();
+            const notifs = res.data || [];
+            const container = document.getElementById('notifList');
+            const badge = document.getElementById('notifBadge');
+
+            if (notifs.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="ti ti-bell"></i><p>Tidak ada notifikasi</p></div>';
+                badge.style.display = 'none';
+                return;
+            }
+
+            const unreadCount = notifs.filter(n => !n.is_read).length;
+            if (unreadCount > 0) {
+                badge.textContent = unreadCount;
+                badge.style.display = 'inline';
+            } else {
+                badge.style.display = 'none';
+            }
+
+            container.innerHTML = notifs.map(n => `
+                <div class="notif-item ${n.is_read ? 'read' : 'unread'}" onclick="Notification.markRead(${n.id})">
+                    <div class="notif-icon ${n.type}"><i class="ti ${n.icon}"></i></div>
+                    <div class="notif-content">
+                        <div class="notif-title">${n.title}</div>
+                        <div class="notif-desc">${n.description || ''}</div>
+                        <div class="notif-time">${formatDateTime(n.created_at)}</div>
+                    </div>
+                    ${n.action_required ? '<span class="badge badge-warning">Action</span>' : ''}
+                </div>
+            `).join('');
+        } catch (error) {
+            Toast.show('Gagal memuat notifikasi: ' + error.message, 'error');
+        }
+    },
+
+    async markRead(id) {
+        try {
+            await api.markNotifRead(id);
+            await Notification.load();
+        } catch (error) {
+            console.error('Failed to mark read:', error);
+        }
+    },
+
+    async markAllRead() {
+        try {
+            await api.markAllRead();
+            Toast.show('Semua notifikasi ditandai dibaca', 'success');
+            await Notification.load();
+        } catch (error) {
+            Toast.show('Gagal menandai semua: ' + error.message, 'error');
+        }
+    }
+};
+</script>
+</body>
+</html>

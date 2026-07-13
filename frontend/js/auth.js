@@ -1,7 +1,7 @@
 /**
- * Auth Module - with Role-Based Login
+ * Auth Module - with Role-Based Login & API Integration
  */
-const Auth = {
+var Auth = {
     togglePassword: function() {
         var pwInput = document.getElementById('loginPw');
         var icon = document.getElementById('pwIcon');
@@ -19,7 +19,6 @@ const Auth = {
             var err = document.getElementById('loginErr');
             var btn = document.getElementById('loginBtn');
             var btnText = document.getElementById('loginBtnText');
-            var role = document.getElementById('loginRole').value;
 
             // Check if max attempts reached
             if (api.getLoginAttempts() >= Config.MAX_LOGIN_ATTEMPTS) {
@@ -32,55 +31,25 @@ const Auth = {
             btn.disabled = true;
             btnText.innerHTML = '<i class="ti ti-loader"></i> Memuat...';
 
-            // Simple validation for demo
-            var validUsers = {
-                'manager@opentrip.id': { password: 'kelompok5', role: 'manager', name: 'Manager Utama' },
-                'admin@opentrip.id': { password: 'kelompok5', role: 'admin', name: 'Admin Operasional' }
-            };
+            api.login(email, password).then(function(response) {
+                err.classList.remove('show');
+                Toast.show('Login berhasil! Selamat datang, ' + response.user.name, 'success');
+                window.location.href = 'dashboard.html';
+                resolve(response.user);
+            }).catch(function(error) {
+                var attempts = api.incrementLoginAttempts();
+                var remaining = Config.MAX_LOGIN_ATTEMPTS - attempts;
 
-            setTimeout(function() {
-                if (validUsers[email] && validUsers[email].password === password) {
-                    var userRole = validUsers[email].role;
-
-                    // Check if selected role matches user's role
-                    if (role !== userRole) {
-                        err.textContent = 'Role tidak sesuai dengan akun Anda.';
-                        err.classList.add('show');
-                        btn.disabled = false;
-                        btnText.innerHTML = '<i class="ti ti-login"></i> Masuk';
-                        reject(new Error('Role mismatch'));
-                        return;
-                    }
-
-                    // Success
-                    var token = 'demo_token_' + Date.now();
-                    var user = { email: email, name: validUsers[email].name, role: userRole };
-
-                    localStorage.setItem(Config.STORAGE_KEYS.TOKEN, token);
-                    localStorage.setItem(Config.STORAGE_KEYS.USER, JSON.stringify(user));
-                    localStorage.setItem(Config.STORAGE_KEYS.ROLE, userRole);
-                    localStorage.removeItem(Config.STORAGE_KEYS.LOGIN_ATTEMPTS);
-
-                    err.classList.remove('show');
-                    Toast.show('Login berhasil!', 'success');
-
-                    window.location.href = 'http://localhost:3000/dashboard';
-                    resolve(user);
+                if (remaining > 0) {
+                    err.textContent = 'Email atau password salah. Sisa ' + remaining + ' percobaan.';
                 } else {
-                    var attempts = api.incrementLoginAttempts();
-                    var remaining = Config.MAX_LOGIN_ATTEMPTS - attempts;
-
-                    if (remaining > 0) {
-                        err.textContent = 'Email atau password salah. Sisa ' + remaining + ' percobaan.';
-                    } else {
-                        err.textContent = 'Terlalu banyak percobaan. Coba lagi dalam 5 menit.';
-                    }
-                    err.classList.add('show');
-                    btn.disabled = false;
-                    btnText.innerHTML = '<i class="ti ti-login"></i> Masuk';
-                    reject(new Error('Login failed'));
+                    err.textContent = 'Terlalu banyak percobaan. Coba lagi dalam 5 menit.';
                 }
-            }, 500); // Simulate network delay
+                err.classList.add('show');
+                btn.disabled = false;
+                btnText.innerHTML = '<i class="ti ti-login"></i> Masuk';
+                reject(error);
+            });
         });
     },
 
@@ -89,18 +58,31 @@ const Auth = {
             api.logout();
             localStorage.removeItem(Config.STORAGE_KEYS.LOGIN_ATTEMPTS);
             localStorage.removeItem(Config.STORAGE_KEYS.ROLE);
-            window.location.href = 'http://localhost:3000/';
+            window.location.href = 'index.html';
         }
     },
 
     checkLogin: function() {
         if (api.isLoggedIn()) {
-            window.location.href = 'http://localhost:3000/dashboard';
+            window.location.href = 'dashboard.html';
         }
     },
 
+    requireAuth: function() {
+        if (!api.isLoggedIn()) {
+            window.location.href = 'index.html';
+            return false;
+        }
+        return true;
+    },
+
     getRole: function() {
-        return localStorage.getItem(Config.STORAGE_KEYS.ROLE) || 'manager';
+        var user = api.getUser();
+        return user ? user.role : 'manager';
+    },
+
+    getUser: function() {
+        return api.getUser();
     },
 
     isManager: function() {

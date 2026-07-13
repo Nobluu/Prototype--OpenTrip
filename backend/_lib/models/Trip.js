@@ -47,13 +47,44 @@ const Trip = sequelize.define('Trip', {
     status: {
         type: DataTypes.ENUM('tersedia', 'hampir_penuh', 'penuh', 'selesai'),
         defaultValue: 'tersedia'
+    },
+    // Approval workflow fields
+    approval_status: {
+        type: DataTypes.ENUM('pending', 'approved', 'rejected'),
+        defaultValue: 'approved' // Default approved for backward compatibility
+    },
+    submitted_by: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        comment: 'User ID who submitted this trip for approval'
+    },
+    approved_by: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        comment: 'User ID who approved this trip'
+    },
+    approved_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        comment: 'Timestamp when trip was approved/rejected'
+    },
+    submitted_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        comment: 'Timestamp when trip was submitted for approval'
+    },
+    rejection_reason: {
+        type: DataTypes.STRING(500),
+        allowNull: true,
+        comment: 'Reason for rejection (if rejected)'
     }
 }, {
     tableName: 'trips',
     timestamps: true,
     indexes: [
         { fields: ['status'] },
-        { fields: ['lokasi'] }
+        { fields: ['lokasi'] },
+        { fields: ['approval_status'] }
     ]
 });
 

@@ -41,6 +41,11 @@ const User = sequelize.define('User', {
             if (user.password && user.password.length < 20) {
                 user.password = await bcrypt.hash(user.password, 12);
             }
+        },
+        beforeUpdate: async (user) => {
+            if (user.changed('password') && user.password && user.password.length < 20) {
+                user.password = await bcrypt.hash(user.password, 12);
+            }
         }
     }
 });

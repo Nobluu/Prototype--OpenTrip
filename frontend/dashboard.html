@@ -113,7 +113,7 @@
     </div>
     <div class="modal-foot">
       <button class="btn" onclick="Modal.close('modalTrip')">Batal</button>
-      <button class="btn btn-primary" onclick="Trip.save()"><i class="ti ti-device-floppy"></i> Simpan</button>
+      <button class="btn btn-primary" onclick="Trip.save()" id="tripSaveBtn"><i class="ti ti-device-floppy"></i> <span id="tripSaveBtnText">Ajukan</span></button>
     </div>
   </div>
 </div>
@@ -156,6 +156,26 @@
   </div>
 </div>
 
+<!-- ========== MODAL REJECT ========== -->
+<div class="modal-overlay" id="modalReject">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <div class="modal-title">Tolak Trip</div>
+      <button class="modal-close" onclick="Modal.close('modalReject')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Alasan Penolakan</label>
+        <textarea class="form-input" id="rejectReason" rows="3" placeholder="Masukkan alasan penolakan trip ini..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="Modal.close('modalReject')">Batal</button>
+      <button class="btn btn-danger" onclick="Approval.confirmReject()"><i class="ti ti-x"></i> Tolak</button>
+    </div>
+  </div>
+</div>
+
 <!-- ========== MAIN APP ========== -->
 <div id="main-app" class="app-wrapper">
 
@@ -194,7 +214,7 @@
         </div>
         <div class="topbar-actions">
           <button class="btn btn-sm"><i class="ti ti-calendar"></i> Juni 2026</button>
-          <button class="btn btn-primary btn-sm" onclick="Trip.openModal('add')"><i class="ti ti-plus"></i> Trip Baru</button>
+          <button class="btn btn-primary btn-sm admin-only-btn" onclick="Trip.openModal('add')"><i class="ti ti-plus"></i> Trip Baru</button>
         </div>
       </header>
 
@@ -330,7 +350,7 @@
           </div>
           <div class="table-responsive" id="manajemenTableContainer">
             <table>
-              <thead><tr><th>#</th><th>Nama Trip</th><th>Tanggal</th><th>Lokasi</th><th>Kuota</th><th>Peserta</th><th>Kapasitas</th><th>Status</th><th style="text-align:center">Aksi</th></tr></thead>
+              <thead><tr><th>#</th><th>Nama Trip</th><th>Tanggal</th><th>Lokasi</th><th>Kuota</th><th>Peserta</th><th>Kapasitas</th><th>Status</th><th>Approval</th><th style="text-align:center">Aksi</th></tr></thead>
               <tbody id="tripTableBody"></tbody>
             </table>
           </div>
@@ -445,6 +465,50 @@
             <div class="insight-label"><i class="ti ti-alert-triangle"></i> Performa Rendah</div>
             <div class="insight-title">Cek Semua Trip</div>
             <div class="insight-desc">Pastikan semua trip memiliki kapasitas peserta yang memadai.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== APPROVAL TRIP PAGE (Manager Only) ========== -->
+    <div id="page-approval" class="page" style="display:none;">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="page-title">Approval Trip</div>
+          <div class="page-breadcrumb">Approve atau tolak trip yang diajukan admin</div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-sm" onclick="Approval.loadPending()"><i class="ti ti-refresh"></i> Refresh</button>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <!-- Pending count -->
+        <div class="stats-grid" id="approvalStats"></div>
+
+        <!-- Pending list -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><i class="ti ti-clock" style="color:var(--warning)"></i> Trip Menunggu Approval</div>
+          </div>
+          <div id="approvalList" class="card-body">
+            <div class="empty-state">
+              <i class="ti ti-checks"></i>
+              <p>Tidak ada trip yang menunggu approval</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Approved list -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><i class="ti ti-check" style="color:var(--success)"></i> Trip yang Sudah Di-approve</div>
+          </div>
+          <div id="approvedList" class="card-body">
+            <div class="empty-state">
+              <i class="ti ti-list"></i>
+              <p>Belum ada trip yang di-approve</p>
+            </div>
           </div>
         </div>
       </div>

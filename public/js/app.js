@@ -1,9 +1,10 @@
-/**
+﻿/**
  * Main App Module
  */
 const App = {
     init() {
         this.bindEvents();
+        this.loadLoginStats();
     },
 
     bindEvents() {
@@ -24,6 +25,25 @@ const App = {
         });
     },
 
+
+    async loadLoginStats() {
+        const totalTripEl = document.getElementById('loginStatTrip');
+        const totalPesertaEl = document.getElementById('loginStatPeserta');
+        const totalPemasukanEl = document.getElementById('loginStatPemasukan');
+
+        if (!totalTripEl || !totalPesertaEl || !totalPemasukanEl) return;
+
+        try {
+            const response = await api.getDashboardStats();
+            const stats = response?.data || {};
+
+            totalTripEl.textContent = Number(stats.totalTrip || 0).toLocaleString('id-ID');
+            totalPesertaEl.textContent = Number(stats.totalPeserta || 0).toLocaleString('id-ID');
+            totalPemasukanEl.textContent = 'Rp ' + Math.round(Number(stats.totalPemasukan || 0)).toLocaleString('id-ID');
+        } catch (error) {
+            console.error('Gagal memuat statistik login:', error);
+        }
+    },
     navigateTo(page) {
         // Update active nav
         document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -98,3 +118,6 @@ document.addEventListener('DOMContentLoaded', () => {
         Laporan.init();
     }
 });
+
+
+

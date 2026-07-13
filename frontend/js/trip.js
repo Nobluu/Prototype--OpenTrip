@@ -12,14 +12,14 @@ const Trip = {
     loadError: null, // Track if last load failed
 
     DEFAULT_TRIPS: [
-        {id:1,nama:'Raja Ampat Snorkeling',tanggal:'2026-06-20',lokasi:'Raja Ampat, Papua',kuota:25,peserta:22,pendapatan:27500000,biaya:{transport:8000000,akomodasi:6000000,konsumsi:3500000,guide:2500000,lainnya:1000000},status:'tersedia'},
-        {id:2,nama:'Labuan Bajo Komodo',tanggal:'2026-06-25',lokasi:'Labuan Bajo, NTT',kuota:30,peserta:28,pendapatan:42000000,biaya:{transport:12000000,akomodasi:10000000,konsumsi:6000000,guide:4000000,lainnya:2000000},status:'tersedia'},
-        {id:3,nama:'Bromo Sunrise Trek',tanggal:'2026-06-28',lokasi:'Probolinggo, Jawa Timur',kuota:20,peserta:18,pendapatan:18000000,biaya:{transport:4000000,akomodasi:3500000,konsumsi:2500000,guide:2000000,lainnya:900000},status:'tersedia'},
-        {id:4,nama:'Wakatobi Diving',tanggal:'2026-07-05',lokasi:'Wakatobi, Sulawesi Tenggara',kuota:20,peserta:15,pendapatan:18000000,biaya:{transport:4000000,akomodasi:3500000,konsumsi:2500000,guide:2000000,lainnya:1200000},status:'tersedia'},
-        {id:5,nama:'Lombok Sasak Culture',tanggal:'2026-07-02',lokasi:'Lombok, NTB',kuota:18,peserta:16,pendapatan:19200000,biaya:{transport:5000000,akomodasi:4000000,konsumsi:2500000,guide:2000000,lainnya:1000000},status:'selesai'},
-        {id:6,nama:'Bunaken Dive Expedition',tanggal:'2026-07-10',lokasi:'Bunaken, Sulawesi Utara',kuota:15,peserta:12,pendapatan:14400000,biaya:{transport:3000000,akomodasi:2800000,konsumsi:1800000,guide:1500000,lainnya:800000},status:'tersedia'},
-        {id:7,nama:'Tana Toraja Heritage',tanggal:'2026-07-15',lokasi:'Tana Toraja, Sulawesi Selatan',kuota:20,peserta:17,pendapatan:20400000,biaya:{transport:5000000,akomodasi:4000000,konsumsi:2500000,guide:2000000,lainnya:1100000},status:'tersedia'},
-        {id:8,nama:'Derawan Island Hopping',tanggal:'2026-07-20',lokasi:'Derawan, Kalimantan Timur',kuota:16,peserta:14,pendapatan:19600000,biaya:{transport:5500000,akomodasi:4500000,konsumsi:2500000,guide:1500000,lainnya:800000},status:'hampir_penuh'},
+        {id:1,nama:'Raja Ampat Snorkeling',tanggal:'2026-06-20',lokasi:'Raja Ampat, Papua',kuota:25,peserta:22,pendapatan:27500000,biaya:{transport:8000000,akomodasi:6000000,konsumsi:3500000,guide:2500000,lainnya:1000000},status:'tersedia',approval_status:'approved'},
+        {id:2,nama:'Labuan Bajo Komodo',tanggal:'2026-06-25',lokasi:'Labuan Bajo, NTT',kuota:30,peserta:28,pendapatan:42000000,biaya:{transport:12000000,akomodasi:10000000,konsumsi:6000000,guide:4000000,lainnya:2000000},status:'tersedia',approval_status:'approved'},
+        {id:3,nama:'Bromo Sunrise Trek',tanggal:'2026-06-28',lokasi:'Probolinggo, Jawa Timur',kuota:20,peserta:18,pendapatan:18000000,biaya:{transport:4000000,akomodasi:3500000,konsumsi:2500000,guide:2000000,lainnya:900000},status:'tersedia',approval_status:'approved'},
+        {id:4,nama:'Wakatobi Diving',tanggal:'2026-07-05',lokasi:'Wakatobi, Sulawesi Tenggara',kuota:20,peserta:15,pendapatan:18000000,biaya:{transport:4000000,akomodasi:3500000,konsumsi:2500000,guide:2000000,lainnya:1200000},status:'tersedia',approval_status:'approved'},
+        {id:5,nama:'Lombok Sasak Culture',tanggal:'2026-07-02',lokasi:'Lombok, NTB',kuota:18,peserta:16,pendapatan:19200000,biaya:{transport:5000000,akomodasi:4000000,konsumsi:2500000,guide:2000000,lainnya:1000000},status:'selesai',approval_status:'approved'},
+        {id:6,nama:'Bunaken Dive Expedition',tanggal:'2026-07-10',lokasi:'Bunaken, Sulawesi Utara',kuota:15,peserta:12,pendapatan:14400000,biaya:{transport:3000000,akomodasi:2800000,konsumsi:1800000,guide:1500000,lainnya:800000},status:'tersedia',approval_status:'approved'},
+        {id:7,nama:'Tana Toraja Heritage',tanggal:'2026-07-15',lokasi:'Tana Toraja, Sulawesi Selatan',kuota:20,peserta:17,pendapatan:20400000,biaya:{transport:5000000,akomodasi:4000000,konsumsi:2500000,guide:2000000,lainnya:1100000},status:'tersedia',approval_status:'approved'},
+        {id:8,nama:'Derawan Island Hopping',tanggal:'2026-07-20',lokasi:'Derawan, Kalimantan Timur',kuota:16,peserta:14,pendapatan:19600000,biaya:{transport:5500000,akomodasi:4500000,konsumsi:2500000,guide:1500000,lainnya:800000},status:'hampir_penuh',approval_status:'approved'},
     ],
 
     async init() {
@@ -52,7 +52,9 @@ const Trip = {
     async loadFromAPI() {
         try {
             this.isLoading = true;
-            const response = await api.getTrips();
+            const role = Auth.getRole();
+            const tripParams = role === 'manager' ? { approval_status: 'approved' } : {};
+            const response = await api.getTrips(tripParams);
             if (response.success && response.data && response.data.length > 0) {
                 this.trips = response.data.map(t => ({
                     id: t.id,
@@ -63,7 +65,8 @@ const Trip = {
                     peserta: t.peserta,
                     pendapatan: parseFloat(t.pendapatan) || 0,
                     biaya: typeof t.biaya === 'string' ? JSON.parse(t.biaya) : (t.biaya || {}),
-                    status: t.status
+                    status: t.status,
+                    approval_status: t.approval_status || 'approved'
                 }));
                 this.saveLocal();
                 this.loadError = null;
@@ -343,7 +346,25 @@ const Trip = {
     openModal(mode, data) {
         Modal.open('modalTrip');
         const titleEl = document.getElementById('modalTripTitle');
-        if (titleEl) titleEl.textContent = mode === 'edit' ? 'Edit Trip' : 'Tambah Trip Baru';
+        const btnTextEl = document.getElementById('tripSaveBtnText');
+        const role = Auth.getRole();
+
+        // Update title and button based on role and mode
+        if (titleEl) {
+            if (role === 'admin') {
+                titleEl.textContent = mode === 'edit' ? 'Edit Trip' : 'Ajukan Trip Baru';
+            } else {
+                titleEl.textContent = mode === 'edit' ? 'Edit Trip' : 'Tambah Trip Baru';
+            }
+        }
+
+        if (btnTextEl) {
+            if (role === 'admin') {
+                btnTextEl.textContent = mode === 'edit' ? 'Update & Ajukan' : 'Ajukan';
+            } else {
+                btnTextEl.textContent = 'Simpan';
+            }
+        }
 
         if (mode === 'edit' && data) {
             document.getElementById('f_id').value = data.id;
@@ -390,8 +411,9 @@ const Trip = {
         return ok;
     },
 
-    async save_() {
+    async save() {
         if (!this.validate()) return;
+        const role = Auth.getRole();
         const biaya = { transport: parseInt(document.getElementById('f_biaya_transport')?.value) || 0, akomodasi: parseInt(document.getElementById('f_biaya_akomodasi')?.value) || 0, konsumsi: parseInt(document.getElementById('f_biaya_konsumsi')?.value) || 0, guide: parseInt(document.getElementById('f_biaya_guide')?.value) || 0, lainnya: parseInt(document.getElementById('f_biaya_lainnya')?.value) || 0 };
         const peserta = parseInt(document.getElementById('f_peserta')?.value) || 0;
         const kuota = parseInt(document.getElementById('f_kuota')?.value) || 1;
@@ -405,19 +427,32 @@ const Trip = {
         const tripData = { nama: document.getElementById('f_nama').value.trim(), lokasi: document.getElementById('f_lokasi').value.trim(), tanggal: document.getElementById('f_tanggal').value, kuota: parseInt(document.getElementById('f_kuota').value), peserta: peserta, pendapatan: parseInt(document.getElementById('f_pendapatan').value) || 0, biaya: biaya, status: status };
         try {
             if (this.currentEditId) {
-                const response = await api.updateTrip(this.currentEditId, tripData);
+                var updatePayload = { ...tripData };
+                if (role === 'admin') {
+                    updatePayload.approval_status = 'pending';
+                    updatePayload.submitted_at = new Date().toISOString();
+                }
+                const response = await api.updateTrip(this.currentEditId, updatePayload);
                 if (response.success) {
                     const idx = this.trips.findIndex(t => t.id === this.currentEditId);
-                    if (idx !== -1) this.trips[idx] = { ...this.trips[idx], ...tripData };
-                    Toast.show('Trip berhasil diperbarui!', 'success');
+                    if (idx !== -1) this.trips[idx] = { ...this.trips[idx], ...updatePayload };
+                    if (role === 'admin') {
+                        Toast.show('Trip berhasil diupdate dan menunggu approval manager!', 'success');
+                    } else {
+                        Toast.show('Trip berhasil diperbarui!', 'success');
+                    }
                     await this.checkCapacityNotification(this.trips[idx]);
                 }
             } else {
                 const response = await api.createTrip(tripData);
                 if (response.success) {
-                    const newTrip = { ...tripData, id: response.data.id };
+                    const newTrip = { ...tripData, id: response.data.id, approval_status: 'pending' };
                     this.trips.unshift(newTrip);
-                    Toast.show('Trip baru berhasil ditambahkan!', 'success');
+                    if (role === 'admin') {
+                        Toast.show('Trip berhasil diajukan untuk approval manager!', 'success');
+                    } else {
+                        Toast.show('Trip baru berhasil ditambahkan!', 'success');
+                    }
                     await this.createNotification({ type: 'blue', icon: 'ti-calendar-plus', title: 'Trip Baru Ditambahkan - ' + newTrip.nama, description: 'Trip ke ' + newTrip.lokasi + ' dijadwalkan ' + newTrip.tanggal + '.', trip_id: newTrip.id });
                 }
             }
@@ -472,8 +507,6 @@ const Trip = {
             console.log('Failed to create notification:', error);
         }
     },
-
-    save() { return this.save_(); },
 
     openDeleteModal(id) {
         this.deleteTargetId = id;
@@ -684,6 +717,7 @@ const Trip = {
         const emptyEl = document.getElementById('emptyTrip');
         const errorEl = document.getElementById('manajemenTableError');
         const containerEl = document.getElementById('manajemenTableContainer');
+        const role = Auth.getRole();
 
         // Show error state if load failed and no data
         if (this.loadError && (!this.trips || this.trips.length === 0)) {
@@ -700,10 +734,42 @@ const Trip = {
         if (!data || !data.length) { if (tbody) tbody.innerHTML = ''; if (emptyEl) emptyEl.style.display = 'block'; return; }
         if (emptyEl) emptyEl.style.display = 'none';
         if (!tbody) return;
+
+        // Filter based on role
+        if (role === 'manager') {
+            // Manager hanya lihat approved trips di manajemen
+            data = data.filter(t => t.approval_status === 'approved');
+        }
+
         tbody.innerHTML = data.map((t, i) => {
             const fillPercent = t.peserta / t.kuota * 100;
             const fillColor = fillPercent > 90 ? 'var(--red)' : fillPercent > 70 ? 'var(--orange)' : 'var(--teal)';
-            return '<tr><td>' + (i + 1) + '</td><td class="td-bold" style="cursor:pointer;color:var(--blue-mid);" onclick="Trip.openDetail(' + t.id + ')">' + t.nama + ' <i class="ti ti-file-search" style="font-size:12px;opacity:0.6;" title="Lihat Detail Laporan"></i></td><td>' + Utils.formatDate(t.tanggal) + '</td><td>' + t.lokasi + '</td><td>' + t.kuota + '</td><td>' + t.peserta + '</td><td><div class="progress-wrap"><div class="progress-bar-bg"><div class="progress-bar" style="width:' + fillPercent + '%;background:' + fillColor + '"></div></div></div></td><td>' + Utils.getStatusBadge(t.status) + '</td><td style="text-align:center"><button class="btn btn-sm" onclick="Trip.openDetail(' + t.id + ')" title="Detail"><i class="ti ti-file-search"></i></button><button class="btn btn-sm" onclick="Trip.openModal(\'edit\', Trip.trips.find(x=>x.id===' + t.id + '))" title="Edit"><i class="ti ti-edit"></i></button> <button class="btn btn-sm btn-danger" onclick="Trip.openDeleteModal(' + t.id + ')" title="Hapus"><i class="ti ti-trash"></i></button></td></tr>';
+
+            // Approval status badge
+            let approvalBadge = '';
+            if (role === 'admin') {
+                const statusClass = t.approval_status === 'approved' ? 'badge-success' :
+                                   t.approval_status === 'rejected' ? 'badge-danger' : 'badge-warning';
+                const statusText = t.approval_status === 'approved' ? 'Approved' :
+                                  t.approval_status === 'rejected' ? 'Ditolak' : 'Pending';
+                approvalBadge = '<span class="badge ' + statusClass + '">' + statusText + '</span>';
+            }
+
+            // Action buttons based on role
+            let actions = '';
+            if (role === 'admin' && t.approval_status !== 'approved') {
+                actions = '<button class="btn btn-sm" onclick="Trip.openDetail(' + t.id + ')" title="Detail"><i class="ti ti-file-search"></i></button>' +
+                          '<button class="btn btn-sm" onclick="Trip.openModal(\'edit\', Trip.trips.find(x=>x.id===' + t.id + '))" title="Edit"><i class="ti ti-edit"></i></button>' +
+                          '<button class="btn btn-sm btn-danger" onclick="Trip.openDeleteModal(' + t.id + ')" title="Hapus"><i class="ti ti-trash"></i></button>';
+            } else if (role === 'manager') {
+                actions = '<button class="btn btn-sm" onclick="Trip.openDetail(' + t.id + ')" title="Detail"><i class="ti ti-file-search"></i></button>';
+            } else {
+                actions = '<button class="btn btn-sm" onclick="Trip.openDetail(' + t.id + ')" title="Detail"><i class="ti ti-file-search"></i></button>' +
+                          '<button class="btn btn-sm" onclick="Trip.openModal(\'edit\', Trip.trips.find(x=>x.id===' + t.id + '))" title="Edit"><i class="ti ti-edit"></i></button>' +
+                          '<button class="btn btn-sm btn-danger" onclick="Trip.openDeleteModal(' + t.id + ')" title="Hapus"><i class="ti ti-trash"></i></button>';
+            }
+
+            return '<tr><td>' + (i + 1) + '</td><td class="td-bold" style="cursor:pointer;color:var(--blue-mid);" onclick="Trip.openDetail(' + t.id + ')">' + t.nama + ' <i class="ti ti-file-search" style="font-size:12px;opacity:0.6;" title="Lihat Detail Laporan"></i></td><td>' + Utils.formatDate(t.tanggal) + '</td><td>' + t.lokasi + '</td><td>' + t.kuota + '</td><td>' + t.peserta + '</td><td><div class="progress-wrap"><div class="progress-bar-bg"><div class="progress-bar" style="width:' + fillPercent + '%;background:' + fillColor + '"></div></div></div></td><td>' + Utils.getStatusBadge(t.status) + '</td><td>' + approvalBadge + '</td><td style="text-align:center">' + actions + '</td></tr>';
         }).join('');
     }
 };
